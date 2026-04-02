@@ -1,0 +1,63 @@
+# ===========================
+# Backend - Spring Boot / Maven
+# ===========================
+crm-retail-backend/target/
+crm-retail-backend/*.jar
+crm-retail-backend/*.war
+crm-retail-backend/.mvn/wrapper/maven-wrapper.jar
+crm-retail-backend/.flattened-pom.xml
+
+# Maven wrapper
+!crm-retail-backend/.mvn/wrapper/maven-wrapper.properties
+
+# Spring Boot dev tools restart trigger
+crm-retail-backend/.reloadtrigger
+
+# ===========================
+# Frontend - Node / Vite
+# ===========================
+crm-retail-frontend/node_modules/
+crm-retail-frontend/dist/
+crm-retail-frontend/dist-ssr/
+crm-retail-frontend/.vite/
+
+# Local env files
+crm-retail-frontend/.env.local
+crm-retail-frontend/.env.*.local
+
+# ===========================
+# IDE & Editor
+# ===========================
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/settings.json
+.vscode/launch.json
+.vscode/*.code-workspace
+
+# ===========================
+# OS
+# ===========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===========================
+# Logs
+# ===========================
+*.log
+logs/
+crm-retail-backend/logs/
+
+# ===========================
+# Secrets / Env
+# ===========================
+.env
+.env.local
+.env.production
+*.pem
+*.key
+secrets.yml
+application-local.yml
+crm-retail-backend/src/main/resources/application-local.yml
