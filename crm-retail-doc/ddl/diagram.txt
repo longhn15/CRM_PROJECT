@@ -1,0 +1,539 @@
+erDiagram
+    %% =========================
+    %% IAM / STAFF
+    %% =========================
+    USERS ||--o{ USER_ROLES : has
+    ROLES ||--o{ USER_ROLES : assigned_to
+
+    USERS ||--o{ AUTH_SESSIONS : owns
+    USERS ||--o{ REVOKED_ACCESS_TOKENS : revokes
+    USERS ||--o{ AUDIT_LOGS : acts
+
+
+    ROLES ||--o{ ROLE_PERMISSIONS : grants
+    PERMISSIONS ||--o{ ROLE_PERMISSIONS : mapped
+
+    USERS ||--o{ USER_PERMISSIONS : overrides
+    PERMISSIONS ||--o{ USER_PERMISSIONS : mapped
+
+    USERS ||--o{ STAFF_PROFILES : owns
+    STORES ||--o{ STAFF_PROFILES : employs
+
+    %% =========================
+    %% MASTER DATA
+    %% =========================
+    CATEGORIES ||--o{ PRODUCTS : classifies
+    BRANDS ||--o{ PRODUCTS : belongs_to
+    UNITS ||--o{ PRODUCTS : measures
+
+    STORES ||--o{ STORE_PRODUCTS : sells
+    PRODUCTS ||--o{ STORE_PRODUCTS : listed_in
+
+    STORES ||--o{ STORE_PRODUCT_PRICES : prices
+    PRODUCTS ||--o{ STORE_PRODUCT_PRICES : priced_in
+
+    %% =========================
+    %% INVENTORY
+    %% =========================
+    STORES ||--o{ INVENTORIES : keeps
+    PRODUCTS ||--o{ INVENTORIES : stocked_as
+
+    STORES ||--o{ INVENTORY_TRANSACTIONS : records
+    PRODUCTS ||--o{ INVENTORY_TRANSACTIONS : moves
+
+    STORES ||--o{ STOCKTAKES : performs
+    STOCKTAKES ||--o{ STOCKTAKE_ITEMS : contains
+    PRODUCTS ||--o{ STOCKTAKE_ITEMS : counted_in
+
+    %% =========================
+    %% CRM
+    %% =========================
+    CUSTOMERS ||--o{ CUSTOMER_ADDRESSES : has
+    CUSTOMER_SEGMENTS ||--o{ CUSTOMER_SEGMENT_MEMBERS : groups
+    CUSTOMERS ||--o{ CUSTOMER_SEGMENT_MEMBERS : belongs_to
+
+    %% =========================
+    %% SALES
+    %% =========================
+    STORES ||--o{ ORDERS : creates
+    CUSTOMERS ||--o{ ORDERS : places
+    STAFF_PROFILES ||--o{ ORDERS : sells
+    ORDERS ||--o{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : ordered_in
+    ORDERS ||--o{ PAYMENTS : paid_by
+
+    %% =========================
+    %% PROMOTION
+    %% =========================
+    PROMOTION_CAMPAIGNS ||--o{ PROMOTION_RULES : defines
+    PROMOTION_CAMPAIGNS ||--o{ PROMOTION_TARGETS : applies_to
+    PROMOTION_CAMPAIGNS ||--o{ PROMOTION_BENEFITS : gives
+    PROMOTION_CAMPAIGNS ||--o{ PROMOTION_USAGES : used_in
+
+    CUSTOMER_SEGMENTS ||--o{ PROMOTION_RULES : targets_segment
+    STORES ||--o{ PROMOTION_TARGETS : targets_store
+    CATEGORIES ||--o{ PROMOTION_TARGETS : targets_category
+    PRODUCTS ||--o{ PROMOTION_TARGETS : targets_product
+
+    ORDERS ||--o{ PROMOTION_USAGES : applies
+    CUSTOMERS ||--o{ PROMOTION_USAGES : uses
+
+    %% =========================
+    %% MEDIA
+    %% =========================
+    PRODUCTS ||--o{ PRODUCT_MEDIA : has
+    MEDIA ||--|| PRODUCT_MEDIA : referenced_by
+
+    %% =========================
+    %% TABLES
+    %% =========================
+    USERS {
+        char36 id PK
+        varchar username
+        varchar email
+        varchar password_hash
+        varchar full_name
+        varchar phone
+        varchar status
+        int token_version
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    STAFF_PROFILES {
+        char36 id PK
+        char36 user_id FK
+        char36 store_id FK
+        varchar employee_code
+        varchar full_name
+        varchar phone
+        varchar status
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    ROLES {
+        char36 id PK
+        varchar code
+        varchar name
+        boolean is_system
+    }
+
+    PERMISSIONS {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar scope
+    }
+
+    USER_ROLES {
+        char36 id PK
+        char36 user_id FK
+        char36 role_id FK
+        timestamp assigned_at
+        timestamp expires_at
+        timestamp revoked_at
+    }
+
+    ROLE_PERMISSIONS {
+        char36 id PK
+        char36 role_id FK
+        char36 permission_id FK
+        timestamp assigned_at
+    }
+
+    USER_PERMISSIONS {
+        char36 id PK
+        char36 user_id FK
+        char36 permission_id FK
+        boolean is_allowed
+        timestamp assigned_at
+        timestamp expires_at
+        timestamp revoked_at
+    }
+
+    AUTH_SESSIONS {
+        char36 id PK
+        char36 user_id FK
+        varchar session_code
+        char36 token_family
+        varchar refresh_token_hash
+        char36 refresh_jti
+        char36 parent_refresh_jti
+        varchar client_type
+        varchar ip_address
+        timestamp issued_at
+        timestamp expires_at
+        timestamp revoked_at
+    }
+
+    REVOKED_ACCESS_TOKENS {
+        char36 id PK
+        char36 user_id FK
+        char36 access_jti
+        timestamp expires_at
+        timestamp revoked_at
+    }
+
+    AUDIT_LOGS {
+        char36 id PK
+        char36 actor_user_id FK
+        varchar action_code
+        varchar target_type
+        char36 target_id
+        json metadata
+        timestamp created_at
+    }
+
+    STORES {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar type
+        varchar phone
+        varchar email
+        varchar address_line
+        varchar ward
+        varchar district
+        varchar province
+        varchar status
+        timestamp opened_at
+        timestamp closed_at
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    CATEGORIES {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar description
+        varchar status
+        char36 parent_id FK
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    BRANDS {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar status
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    UNITS {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar status
+    }
+
+    PRODUCTS {
+        char36 id PK
+        varchar code
+        varchar sku
+        varchar barcode
+        varchar name
+        varchar description
+        varchar status
+
+        decimal base_cost
+        char36 category_id FK
+        char36 brand_id FK
+        char36 unit_id FK
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    STORE_PRODUCTS {
+        char36 id PK
+        char36 store_id FK
+        char36 product_id FK
+        varchar status
+        boolean is_sellable
+        boolean is_displayed
+        int reorder_point
+        int safety_stock
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    STORE_PRODUCT_PRICES {
+        char36 id PK
+        char36 store_id FK
+        char36 product_id FK
+        decimal selling_price
+        varchar currency
+        timestamp start_at
+        timestamp end_at
+        varchar status
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    INVENTORIES {
+        char36 id PK
+        char36 store_id FK
+        char36 product_id FK
+        int on_hand_qty
+        int reserved_qty
+        int available_qty
+        timestamp last_movement_at
+        timestamp updated_at
+    }
+
+    INVENTORY_TRANSACTIONS {
+        char36 id PK
+        char36 store_id FK
+        char36 product_id FK
+        varchar transaction_type
+        varchar ref_type
+        char36 ref_id
+        int qty_change
+        int before_qty
+        int after_qty
+        varchar note
+
+        timestamp created_at
+        char36 created_by
+    }
+
+    STOCKTAKES {
+        char36 id PK
+        char36 store_id FK
+        varchar code
+        varchar status
+        timestamp counted_at
+        timestamp approved_at
+        char36 approved_by
+
+        timestamp created_at
+        char36 created_by
+    }
+
+    STOCKTAKE_ITEMS {
+        char36 id PK
+        char36 stocktake_id FK
+        char36 product_id FK
+        int system_qty
+        int counted_qty
+        int variance_qty
+        varchar note
+    }
+
+    CUSTOMERS {
+        char36 id PK
+        varchar code
+        varchar full_name
+        varchar phone
+        varchar email
+        varchar gender_code
+        date dob
+        varchar status
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    CUSTOMER_ADDRESSES {
+        char36 id PK
+        char36 customer_id FK
+        varchar label
+        varchar recipient_name
+        varchar phone
+        varchar address_line
+        varchar ward
+        varchar district
+        varchar province
+        boolean is_default
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    CUSTOMER_SEGMENTS {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar status
+        varchar segment_type   
+        json rules
+        int tier_level              
+        varchar status
+    }
+
+    CUSTOMER_SEGMENT_MEMBERS {
+        char36 id PK
+        char36 customer_id FK
+        char36 segment_id FK
+        varchar status         
+        timestamp joined_at
+        timestamp expires_at
+    }
+
+    ORDERS {
+        char36 id PK
+        varchar code
+        char36 store_id FK
+        char36 customer_id FK
+        char36 salesperson_id FK
+        varchar channel_code
+        varchar status
+
+        decimal subtotal_amount
+        decimal discount_amount
+        decimal tax_amount
+        decimal final_amount
+        decimal paid_amount
+
+        varchar currency
+
+        timestamp created_at
+        timestamp confirmed_at
+        timestamp completed_at
+        timestamp cancelled_at
+        char36 created_by
+    }
+
+    ORDER_ITEMS {
+        char36 id PK
+        char36 order_id FK
+        char36 product_id FK
+
+        int quantity
+        decimal unit_price
+        decimal discount_amount
+        decimal tax_amount
+        decimal line_total
+
+        varchar product_name_snapshot
+        varchar product_code_snapshot
+        varchar product_barcode_snapshot
+    }
+
+    PAYMENTS {
+        char36 id PK
+        char36 order_id FK
+        varchar payment_method_code
+        decimal amount
+        varchar currency
+        varchar status
+        varchar transaction_ref
+        timestamp paid_at
+
+        timestamp created_at
+        char36 created_by
+    }
+
+    PROMOTION_CAMPAIGNS {
+        char36 id PK
+        varchar code
+        varchar name
+        varchar campaign_type
+        varchar description
+        varchar status
+        int priority
+        boolean is_stackable
+        timestamp start_at
+        timestamp end_at
+
+        timestamp created_at
+        char36 created_by
+        timestamp updated_at
+        char36 updated_by
+    }
+
+    PROMOTION_RULES {
+        char36 id PK
+        char36 campaign_id FK
+        varchar rule_type
+        decimal min_order_amount
+        int min_qty
+        char36 customer_segment_id FK
+        varchar channel_code
+        varchar payment_method_code
+    }
+
+    PROMOTION_TARGETS {
+        char36 id PK
+        char36 campaign_id FK
+        varchar target_type
+        char36 store_id FK
+        char36 category_id FK
+        char36 product_id FK
+    }
+
+    PROMOTION_BENEFITS {
+        char36 id PK
+        char36 campaign_id FK
+        varchar benefit_type
+        varchar discount_type
+        decimal discount_value
+        decimal max_discount_amount
+        char36 free_product_id FK
+        int free_qty
+    }
+
+    PROMOTION_USAGES {
+        char36 id PK
+        char36 campaign_id FK
+        char36 order_id FK
+        char36 customer_id FK
+        decimal discount_amount
+        timestamp used_at
+    }
+
+    MEDIA {
+        char36 id PK
+        varchar url
+        varchar storage_key
+        varchar provider
+        varchar resource_type
+        varchar format
+        varchar mime_type
+        int size
+        varchar status
+
+        timestamp created_at
+        char36 created_by
+    }
+
+    PRODUCT_MEDIA {
+        char36 id PK
+        char36 product_id FK
+        char36 media_id FK
+        int sort_order
+        boolean is_thumbnail
+
+        timestamp created_at
+    }
