@@ -15,9 +15,14 @@ erDiagram
 
     USERS ||--o{ USER_PERMISSIONS : overrides
     PERMISSIONS ||--o{ USER_PERMISSIONS : mapped
+    
+    MODULES ||--o{ RESOURCES : groups   
+    RESOURCES ||--o{ PERMISSIONS : belongs_to
+    ACTIONS ||--o{ PERMISSIONS : belongs_to
 
-    USERS ||--o{ STAFF_PROFILES : owns
-    STORES ||--o{ STAFF_PROFILES : employs
+    USERS ||--|| STAFF_PROFILES : has_profile
+    STORES ||--o{ STAFF_STORE_ASSIGNMENTS : has
+    STAFF_PROFILES ||--o{ STAFF_STORE_ASSIGNMENTS : assigned
 
     %% =========================
     %% MASTER DATA
@@ -85,100 +90,163 @@ erDiagram
     MEDIA ||--|| PRODUCT_MEDIA : referenced_by
 
     %% =========================
+    %% PURCHASING 
+    %% =========================
+    STORES ||--o{ PURCHASE_ORDERS : receives
+    SUPPLIERS ||--o{ PURCHASE_ORDERS : supplies
+    PURCHASE_ORDERS ||--o{ PURCHASE_ORDER_ITEMS : contains
+    PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : "included_in"
+
+
+    %% =========================
+    %%  COST
+    %% =========================
+    INVENTORY_COST_LAYERS }o--|| STORES : belongs_to
+    INVENTORY_COST_LAYERS }o--|| PRODUCTS : belongs_to
+    ORDER_ITEMS ||--o{ INVENTORY_ISSUES : consumes
+    INVENTORY_COST_LAYERS ||--o{ INVENTORY_ISSUES : allocated_from
+    
+
+    %% =========================
+    %% INTERNAL TRANSFER 
+    %% =========================
+    STORES ||--o{ STOCK_TRANSFERS : "sends_from"
+    STORES ||--o{ STOCK_TRANSFERS : "receives_at"
+    STOCK_TRANSFERS ||--o{ STOCK_TRANSFER_ITEMS : contains
+    PRODUCTS ||--o{ STOCK_TRANSFER_ITEMS : "moved_as"
+
+    %% =========================
+    %% STORE SCHEDULING
+    %% =========================
+
+    STORES ||--o{ STORE_OPERATING_HOURS : has
+    STORES ||--o{ STORE_SPECIAL_HOURS : overrides
+
+
+    
+    %% =========================
     %% TABLES
     %% =========================
+   
     USERS {
         char36 id PK
-        varchar username
-        varchar email
-        varchar password_hash
-        varchar full_name
-        varchar phone
-        varchar status
-        int token_version
+        varchar username "UNIQUE, NOT NULL"
+        varchar email "UNIQUE"
+        varchar password_hash "NOT NULL"
+        enum status "ACTIVE, LOCKED, DISABLED, PENDING_VERIFICATION, DELETED"
+        int token_version "DEFAULT 0, CHECK >= 0"
 
-        timestamp created_at
+        datetime created_at
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     STAFF_PROFILES {
         char36 id PK
-        char36 user_id FK
-        char36 store_id FK
-        varchar employee_code
-        varchar full_name
+        char36 user_id FK "NOT NULL"
+        varchar employee_code "UNIQUE, NOT NULL"
+        varchar full_name "NOT NULL"
         varchar phone
-        varchar status
+        enum status "CHECK (status IN (ACTIVE, INACTIVE, TERMINATED, SUSPENDED))"
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
+    STAFF_STORE_ASSIGNMENTS {
+        char36 id Pk
+        char36 store_id FK "U_Comp, NOT_NULL"
+        char36 staff_id FK "U_Comp, NOT_NULL"
+        date joined_at 
+        date left_at
+        enum status "ACTIVE, INACTIVE, MOVED"
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
+        char36 created_by
+    }
+
     ROLES {
+        char36 id PK 
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        var description
+    }
+
+    MODULES {
         char36 id PK
-        varchar code
-        varchar name
-        boolean is_system
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        varchar description
+    }   
+
+    RESOURCES {
+        char36 id PK
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+    }
+
+    ACTIONS {
+        char36 id PK
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
     }
 
     PERMISSIONS {
         char36 id PK
-        varchar code
-        varchar name
-        varchar scope
+        varchar code "UNIQUE, NOT NULL"
+        char36 resource_id FK "NOT NULL"
+        char36 action_id FK "NOT NULL"
+        enum scope "CHECK (scope IN ('OWN','TEAM','ALL'))"
     }
 
     USER_ROLES {
         char36 id PK
-        char36 user_id FK
-        char36 role_id FK
-        timestamp assigned_at
-        timestamp expires_at
-        timestamp revoked_at
+        char36 user_id FK "U_Composite"
+        char36 role_id FK "U_Composite"
+        datetime assigned_at
+        datetime expires_at
+        datetime revoked_at
     }
 
     ROLE_PERMISSIONS {
-        char36 id PK
-        char36 role_id FK
-        char36 permission_id FK
-        timestamp assigned_at
+        char36 id PK 
+        char36 role_id FK "U_Composite"
+        char36 permission_id FK "U_Composite"
+        datetime assigned_at "DEFAULT CURRENT_TIMESTAMP"
     }
 
     USER_PERMISSIONS {
         char36 id PK
-        char36 user_id FK
-        char36 permission_id FK
+        char36 user_id FK "U_Composite"
+        char36 permission_id FK "U_Composite"
         boolean is_allowed
-        timestamp assigned_at
-        timestamp expires_at
-        timestamp revoked_at
+        datetime assigned_at "DEFAULT CURRENT_TIMESTAMP"
     }
 
     AUTH_SESSIONS {
         char36 id PK
-        char36 user_id FK
-        varchar session_code
+        char36 user_id FK 
+        varchar session_code 
         char36 token_family
         varchar refresh_token_hash
-        char36 refresh_jti
+        char36 refresh_jti "UNIQUE"
         char36 parent_refresh_jti
-        varchar client_type
+        enum client_type "CHECK (client_type IN ('web', 'ios', 'android', 'desktop'))"
         varchar ip_address
-        timestamp issued_at
-        timestamp expires_at
-        timestamp revoked_at
+        datetime issued_at "DEFAULT CURRENT_TIMESTAMP"
+        datetime expires_at "NOT NULL, CHECK (expires_at >= issued_at)"
+        datetime revoked_at "CHECK (revoked_at IS NULL OR revoked_at >= issued_at)"
     }
 
     REVOKED_ACCESS_TOKENS {
         char36 id PK
-        char36 user_id FK
-        char36 access_jti
-        timestamp expires_at
-        timestamp revoked_at
+        char36 user_id FK "NOT NULL"
+        char36 access_jti "UNIQUE, NOT NULL"
+        enum reason "LOGOUT, COMPROMISED, ADMIN_REVOKED, USER_DISABLED, ROLE_CHANGED"
+        datetime expires_at "NOT NULL"
+        datetime revoked_at "DEFAULT CURRENT_TIMESTAMP"
     }
 
     AUDIT_LOGS {
@@ -188,185 +256,218 @@ erDiagram
         varchar target_type
         char36 target_id
         json metadata
-        timestamp created_at
+        datetime created_at
     }
 
     STORES {
         char36 id PK
-        varchar code
-        varchar name
-        varchar type
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        enum type "MAIN_STORE, BRANCH"
         varchar phone
         varchar email
         varchar address_line
         varchar ward
         varchar district
         varchar province
-        varchar status
-        timestamp opened_at
-        timestamp closed_at
+        enum status "ACTIVE, INACTIVE, MAINTENANCE, CLOSED"
+        time opened_at "NOT NULL"
+        time closed_at "NOT NULL, CHECK (closed_at > opened_at)"
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     CATEGORIES {
         char36 id PK
-        varchar code
-        varchar name
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
         varchar description
-        varchar status
+        enum status "ACTIVE, INACTIVE"
         char36 parent_id FK
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     BRANDS {
         char36 id PK
-        varchar code
-        varchar name
-        varchar status
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        enum status "ACTIVE, INACTIVE"
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     UNITS {
         char36 id PK
-        varchar code
-        varchar name
-        varchar status
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        enum status 
     }
 
     PRODUCTS {
         char36 id PK
-        varchar code
+        varchar code "UNIQUE, NOT NULL"
         varchar sku
-        varchar barcode
-        varchar name
+        varchar barcode "UNIQUE"
+        varchar name "NOT NULL"
         varchar description
-        varchar status
+        enum status "DRAFT, ACTIVE, INACTIVE, DISCONTINUED"
 
-        decimal base_cost
         char36 category_id FK
         char36 brand_id FK
         char36 unit_id FK
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     STORE_PRODUCTS {
         char36 id PK
-        char36 store_id FK
-        char36 product_id FK
-        varchar status
-        boolean is_sellable
-        boolean is_displayed
-        int reorder_point
-        int safety_stock
+        char36 store_id FK "U_Comp, NOT NULL"
+        char36 product_id FK "U_Comp, NOT NULL"
 
-        timestamp created_at
+        enum status "ACTIVE, INACTIVE"
+        boolean is_sellable "DEFAULT true"
+        boolean is_displayed "DEFAULT true"
+        int reorder_point "CHECK (reorder_point >= 0)"
+        int safety_stock "CHECK (safety_stock >= 0)"
+
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     STORE_PRODUCT_PRICES {
         char36 id PK
-        char36 store_id FK
-        char36 product_id FK
-        decimal selling_price
-        varchar currency
-        timestamp start_at
-        timestamp end_at
-        varchar status
+        char36 store_id FK "NOT NULL"
+        char36 product_id FK "NOT NULL"
+        decimal selling_price "CHECK >= 0, NOT NULL"
+        varchar currency "DEFAULT 'VND'"
+        datetime start_at "NOT NULL"
+        datetime end_at "CHECK (end_at IS NULL OR end_at > start_at)"
+        enum status "DRAFT, APPROVED, DISABLED"
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     INVENTORIES {
         char36 id PK
-        char36 store_id FK
-        char36 product_id FK
-        int on_hand_qty
-        int reserved_qty
-        int available_qty
-        timestamp last_movement_at
-        timestamp updated_at
+        char36 store_id FK "U_Comp, NOT NULL"
+        char36 product_id FK "U_Comp, NOT NULL"
+        int on_hand_qty "CHECK >= 0"
+        int reserved_qty "CHECK >= 0, CHECK (reserved_qty <= on_hand_qty)"
+        int available_qty "CHECK (available_qty = on_hand_qty - reserved_qty)"
+        datetime last_movement_at
+        datetime updated_at
     }
 
     INVENTORY_TRANSACTIONS {
-        char36 id PK
-        char36 store_id FK
-        char36 product_id FK
-        varchar transaction_type
-        varchar ref_type
+        char36 id PK 
+        char36 store_id FK "NOT NULL"
+        char36 product_id FK "NOT NULL"
+        enum transaction_type "PURCHASE_IN, SALE_OUT, TRANSFER_IN, TRANSFER_OUT"
+        enum ref_type "ORDER, STOCKTAKE, RETURN, PURCHASE_ORDER, TRANSFER"
         char36 ref_id
-        int qty_change
-        int before_qty
-        int after_qty
+        int qty_change "CHECK (qty_change >= 0)"
+        int before_qty "CHECK (before_qty >= 0)"
+        int after_qty "CHECK (after_qty >= 0)"
         varchar note
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
+    }
+
+    INVENTORY_COST_LAYERS {
+        char36 id PK
+
+        char36 store_id FK "NOT NULL"
+        char36 product_id FK "NOT NULL"
+
+        int original_qty "NOT NULL CHECK > 0"
+        int remaining_qty "NOT NULL CHECK >= 0"
+
+        decimal unit_cost "NOT NULL CHECK >= 0"
+        decimal total_cost "GENERATED = original_qty * unit_cost"
+
+        char36 source_type "PURCHASE_ORDER, TRANSFER_IN, ADJUSTMENT"
+        char36 source_id
+
+        datetime received_at "NOT NULL"
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
+
+        char36 created_by
+    }
+
+    INVENTORY_ISSUES {
+        char36 id PK
+    
+        char36 order_item_id FK "NOT NULL"
+        char36 cost_layer_id FK "NOT NULL"
+    
+        int quantity "NOT NULL"
+        decimal unit_cost "NOT NULL"
+        decimal total_cost "NOT NULL"
+    
+        datetime created_at
     }
 
     STOCKTAKES {
         char36 id PK
-        char36 store_id FK
-        varchar code
-        varchar status
-        timestamp counted_at
-        timestamp approved_at
+        char36 store_id FK "NOT NULL"
+        varchar code "UNIQUE, NOT NULL"
+        enum status "DRAFT, COUNTING, COMPLETED, CANCELLED"
+        datetime counted_at
+        datetime approved_at
         char36 approved_by
 
-        timestamp created_at
+        datetime created_at
         char36 created_by
     }
 
     STOCKTAKE_ITEMS {
         char36 id PK
-        char36 stocktake_id FK
-        char36 product_id FK
-        int system_qty
-        int counted_qty
-        int variance_qty
+        char36 stocktake_id FK "U_Comp, NOT NULL"
+        char36 product_id FK "U_Comp, NOT NULL"
+        int system_qty "CHECK >= 0"
+        int counted_qty "CHECK >= 0"
+        int variance_qty "CHECK (variance_qty = counted_qty - system_qty)"
         varchar note
     }
 
     CUSTOMERS {
         char36 id PK
-        varchar code
-        varchar full_name
-        varchar phone
-        varchar email
-        varchar gender_code
+        varchar code "UNIQUE, NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar phone "UNIQUE"
+        varchar email "UNIQUE"
+        enum gender_code "MALE, FEMALE, OTHER"
         date dob
-        varchar status
+        enum status "ACTIVE, INACTIVE, BLOCKED, DELETED"
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     CUSTOMER_ADDRESSES {
         char36 id PK
-        char36 customer_id FK
-        varchar label
+        char36 customer_id FK "NOT NULL"
         varchar recipient_name
         varchar phone
         varchar address_line
@@ -375,66 +476,64 @@ erDiagram
         varchar province
         boolean is_default
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
     CUSTOMER_SEGMENTS {
         char36 id PK
-        varchar code
-        varchar name
-        varchar status
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        enum status "DRAFT, ACTIVE, INACTIVE"
         varchar segment_type   
         json rules
-        int tier_level              
-        varchar status
+        int tier_level "CHECK >= 0"           
     }
 
     CUSTOMER_SEGMENT_MEMBERS {
         char36 id PK
-        char36 customer_id FK
-        char36 segment_id FK
-        varchar status         
-        timestamp joined_at
-        timestamp expires_at
+        char36 customer_id FK "U_Comp, NOT NULL"
+        char36 segment_id FK "U_Comp, NOT NULL"
+
+        date joined_at "NOT_NULL"
+        datetime expires_at "CHECK (expires_at IS NULL or expires_at >= joined_at)"
     }
 
     ORDERS {
         char36 id PK
-        varchar code
-        char36 store_id FK
-        char36 customer_id FK
-        char36 salesperson_id FK
+        varchar code "UNIQUE, NOT NULL"
+        char36 store_id FK "NOT NULL"
+        char36 customer_id FK "NOT NULL"
+        char36 salesperson_id FK "NOT NULL"
         varchar channel_code
-        varchar status
+        enum status "PENDING, CONFIRMED, PAID, COMPLETED, CANCELLED"
 
-        decimal subtotal_amount
-        decimal discount_amount
-        decimal tax_amount
-        decimal final_amount
-        decimal paid_amount
-
+        decimal subtotal_amount "CHECK >= 0, NOT NULL"
+        decimal discount_amount "CHECK >= 0, NOT_NULL"
+        decimal tax_amount "CHECK >= 0, NOT NULL"
+        decimal final_amount "CHECK >= 0, NOT NULL"
+        decimal paid_amount "CHECK >= 0"
         varchar currency
 
-        timestamp created_at
-        timestamp confirmed_at
-        timestamp completed_at
-        timestamp cancelled_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
+        datetime confirmed_at
+        datetime completed_at
+        datetime cancelled_at
         char36 created_by
     }
 
     ORDER_ITEMS {
         char36 id PK
-        char36 order_id FK
-        char36 product_id FK
+        char36 order_id FK "U_Comp NOT NULL"
+        char36 product_id FK "U_Comp NOT NULL"
 
-        int quantity
-        decimal unit_price
-        decimal discount_amount
-        decimal tax_amount
-        decimal line_total
+        int quantity "CHECK > 0, NOT NULL"
+        decimal unit_price "CHECK >= 0, NOT NULL"
+        decimal discount_amount "CHECK >= 0, NOT NULL"
+        decimal tax_amount "CHECK >= 0, NOT NULL"
+        decimal line_total "NOT NULL, CHECK (line_total = unit_price * quantity - discount_amount + tax_amout)"
 
         varchar product_name_snapshot
         varchar product_code_snapshot
@@ -443,33 +542,33 @@ erDiagram
 
     PAYMENTS {
         char36 id PK
-        char36 order_id FK
-        varchar payment_method_code
-        decimal amount
-        varchar currency
-        varchar status
-        varchar transaction_ref
-        timestamp paid_at
+        char36 order_id FK "NOT NULL"
+        enum payment_method_code "CASH, VNPAY, MOMO, CARD"
+        decimal amount "CHECK >= 0"
+        varchar currency 
+        enum status "PENDING, SUCCESS, FAILED, REFUNDED"
+        varchar transaction_ref "UNIQUE"
+        datetime paid_at
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
     }
 
     PROMOTION_CAMPAIGNS {
         char36 id PK
-        varchar code
-        varchar name
-        varchar campaign_type
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        varchar campaign_type "FLASH_SALE, GIVEAWAY, COMBO_DEAL"
         varchar description
-        varchar status
+        enum status "DRAFT, ACTIVE, INACTIVE, PAUSED"
         int priority
         boolean is_stackable
-        timestamp start_at
-        timestamp end_at
+        datetime start_at "NOT NULL"
+        datetime end_at "NOT NULL, CHECK (end_at > start_at)"
 
-        timestamp created_at
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
         char36 created_by
-        timestamp updated_at
+        datetime updated_at
         char36 updated_by
     }
 
@@ -478,16 +577,16 @@ erDiagram
         char36 campaign_id FK
         varchar rule_type
         decimal min_order_amount
-        int min_qty
+        int min_qty "CHECK (min_qty >= 0)"
         char36 customer_segment_id FK
         varchar channel_code
-        varchar payment_method_code
+        enum payment_method_code "CASH, VNPAY, MOMO, CARD"
     }
 
     PROMOTION_TARGETS {
         char36 id PK
         char36 campaign_id FK
-        varchar target_type
+        enum target_type "CHECK (target_type in (STORE, CATEGORY, PRODUCT))"
         char36 store_id FK
         char36 category_id FK
         char36 product_id FK
@@ -496,12 +595,12 @@ erDiagram
     PROMOTION_BENEFITS {
         char36 id PK
         char36 campaign_id FK
-        varchar benefit_type
-        varchar discount_type
-        decimal discount_value
-        decimal max_discount_amount
+        enum benefit_type "DISCOUNT, GIFT"
+        enum discount_type "PERCENT, FIXED_AMOUNT"
+        decimal discount_value "CHECK >= 0"
+        decimal max_discount_amount "CHECK >= 0"
         char36 free_product_id FK
-        int free_qty
+        int free_qty "CHECK (free_qty >= 0)"
     }
 
     PROMOTION_USAGES {
@@ -510,30 +609,142 @@ erDiagram
         char36 order_id FK
         char36 customer_id FK
         decimal discount_amount
-        timestamp used_at
+        datetime used_at
     }
 
     MEDIA {
         char36 id PK
         varchar url
         varchar storage_key
-        varchar provider
-        varchar resource_type
+        enum provider "LOCAL, AWS_S3, CLOUDINARY"
+        enum resource_type "IMAGE, VIDEO, FILE"
         varchar format
         varchar mime_type
         int size
-        varchar status
+        enum status "PENDING, ACTIVE, DELETED"
 
-        timestamp created_at
+        datetime created_at
         char36 created_by
     }
 
     PRODUCT_MEDIA {
         char36 id PK
-        char36 product_id FK
+        char36 product_id FK 
         char36 media_id FK
-        int sort_order
+        int sort_order "CHECK >= 0"
         boolean is_thumbnail
 
-        timestamp created_at
+        datetime created_at
+    }
+    
+    SUPPLIERS {
+        char36 id PK
+        varchar code "UNIQUE, NOT NULL"
+        varchar name "NOT NULL"
+        varchar tax_code
+        varchar contact_name
+        varchar phone "UNIQUE"
+        varchar email "UNIQUE"
+        varchar address_line
+        varchar ward
+        varchar district
+        varchar province
+        enum status "ACTIVE, INACTIVE, BLACKLISTED"
+        
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
+        char36 created_by
+        datetime updated_at
+        char36 updated_by
+    }
+
+    PURCHASE_ORDERS {
+        char36 id PK
+        varchar code "UNIQUE, NOT NULL"
+        char36 store_id FK "NOT NULL"
+        char36 supplier_id FK "NOT NULL"
+        enum status "DRAFT, ORDERED, RECEIVED, CANCELLED"
+        
+        decimal subtotal_amount "DEFAULT 0, CHECK >= 0"
+        decimal discount_amount "DEFAULT 0, CHECK >= 0"
+        decimal tax_amount "DEFAULT 0, CHECK >= 0"
+        decimal final_amount "NOT NULL, CHECK >= 0"
+        
+        date order_date "NOT NULL"
+        date expected_delivery_date "CHECK (expected_delivery_date >= order_date)"
+        datetime received_at
+        varchar note
+        
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
+        char36 created_by
+        datetime updated_at
+        char36 updated_by
+    }
+
+    PURCHASE_ORDER_ITEMS {
+        char36 id PK
+        char36 purchase_order_id FK "NOT NULL"
+        char36 product_id FK "NOT NULL"
+        int requested_qty "NOT NULL, CHECK (requested_qty > 0)"
+        int received_qty "DEFAULT 0, CHECK (received_qty >= 0)"
+        decimal unit_cost "NOT NULL, CHECK (unit_cost >= 0)"
+        decimal discount_amount "DEFAULT 0, CHECK >= 0"
+        decimal tax_amount "DEFAULT 0, CHECK >= 0"
+        decimal line_total "NOT NULL, CHECK >= 0"
+        varchar product_name_snapshot
+        varchar product_code_snapshot
+    }
+
+    STOCK_TRANSFERS {
+        char36 id PK
+        varchar code "UNIQUE, NOT NULL"
+        char36 from_store_id FK "NOT NULL"
+        char36 to_store_id FK "NOT NULL"
+        enum status "DRAFT, SHIPPING, RECEIVED, CANCELLED"
+        
+        datetime shipped_at 
+        datetime received_at "CHECK (received_at >= shipped_at)"
+        varchar note
+        
+        datetime created_at "DEFAULT CURRENT_TIMESTAMP"
+        char36 created_by
+        datetime updated_at
+        char36 updated_by
+    }
+
+    STOCK_TRANSFER_ITEMS {
+        char36 id PK
+        char36 transfer_id FK "NOT NULL"
+        char36 product_id FK "NOT NULL"
+        
+        int requested_qty "NOT NULL, CHECK (requested_qty > 0)"
+        int sent_qty "CHECK (sent_qty >= 0)"
+        int received_qty "CHECK (received_qty >= 0 AND received_qty <= sent_qty)"
+        
+        varchar note
+    }
+
+    STORE_OPERATING_HOURS {
+        char36 id PK
+        char36 store_id FK
+    
+        tinyint day_of_week "NOT NULL"
+        time open_time "NOT NULL"
+        time close_time "NOT NULL, CHECK(open_time  < close_time)"
+    
+        datetime valid_from "NOT NULL"
+        datetime valid_to "CHECK(valid_to IS NULL OR (valid_from  < valid_to))"
+    }
+
+    STORE_SPECIAL_HOURS {
+        char36 id PK
+        char36 store_id FK
+    
+        date specific_date
+    
+        time open_time
+        time close_time "CHECK(close_time IS NULL OR (open_time  < close_time))"
+    
+        boolean is_closed
+    
+        varchar reason
     }
