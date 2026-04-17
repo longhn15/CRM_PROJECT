@@ -116,7 +116,7 @@ erDiagram
     PRODUCTS ||--o{ STOCK_TRANSFER_ITEMS : "moved_as"
 
     %% =========================
-    %% STORE SCHEDULING
+    %% HOUR 
     %% =========================
 
     STORES ||--o{ STORE_OPERATING_HOURS : has
@@ -133,6 +133,10 @@ erDiagram
         varchar username "UNIQUE, NOT NULL"
         varchar email "UNIQUE"
         varchar password_hash "NOT NULL"
+        datetime last_login_at
+        int failed_login_count "NOT NULL, DEFAULT 0"
+        datetime locked_until
+
         enum status "ACTIVE, LOCKED, DISABLED, PENDING_VERIFICATION, DELETED"
         int token_version "DEFAULT 0, CHECK >= 0"
 
@@ -183,6 +187,7 @@ erDiagram
 
     RESOURCES {
         char36 id PK
+        char36 module_id FK
         varchar code "UNIQUE, NOT NULL"
         varchar name "NOT NULL"
     }
@@ -198,7 +203,7 @@ erDiagram
         varchar code "UNIQUE, NOT NULL"
         char36 resource_id FK "NOT NULL"
         char36 action_id FK "NOT NULL"
-        enum scope "CHECK (scope IN ('OWN','TEAM','ALL'))"
+        enum scope "CHECK (scope IN ('OWN','STORE','ALL'))"
     }
 
     USER_ROLES {
@@ -206,8 +211,6 @@ erDiagram
         char36 user_id FK "U_Composite"
         char36 role_id FK "U_Composite"
         datetime assigned_at
-        datetime expires_at
-        datetime revoked_at
     }
 
     ROLE_PERMISSIONS {
@@ -235,6 +238,8 @@ erDiagram
         char36 parent_refresh_jti
         enum client_type "CHECK (client_type IN ('web', 'ios', 'android', 'desktop'))"
         varchar ip_address
+        varchar device_id
+        varchar user_agent
         datetime issued_at "DEFAULT CURRENT_TIMESTAMP"
         datetime expires_at "NOT NULL, CHECK (expires_at >= issued_at)"
         datetime revoked_at "CHECK (revoked_at IS NULL OR revoked_at >= issued_at)"
