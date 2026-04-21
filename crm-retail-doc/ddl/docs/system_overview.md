@@ -91,6 +91,21 @@ Backend (Spring Boot) được chia thành các module có tính gắn kết cao
     * Quản lý thông tin cửa hàng và trạng thái hoạt động (`STORES`).
     * Xác định cửa hàng có đang mở cửa tại một thời điểm cụ thể dựa trên lịch hoạt động định kỳ và ngày lễ (`STORE_OPERATING_HOURS`, `STORE_SPECIAL_HOURS`).
     * Quản lý việc phân công nhân sự vào làm việc tại từng cửa hàng (`STAFF_STORE_ASSIGNMENTS`).
+* **`inventory-module`:** 
+  * **Trách nhiệm:** Quản lý tồn kho thực tế tại từng cửa hàng và toàn bộ biến động số lượng sản phẩm theo thời gian.
+  * **Logic chính:** Theo dõi tồn kho theo `store_id + product_id`, ghi nhận mọi biến động kho dưới dạng transaction bất biến (`inventories`, `inventory_transactions`). Hỗ trợ đối soát thực tế qua kiểm kê (`stocktakes`, `stocktake_items`). Quản lý các thao tác tồn kho (Reserve, Commit, Release) và đảm bảo ràng buộc: `available_qty = on_hand_qty - reserved_qty` (không cho phép tồn kho âm).
+
+* **`purchasing-module`:** 
+  * **Trách nhiệm:** Quản lý quy trình nhập hàng từ nhà cung cấp vào hệ thống.
+  * **Logic chính:** Quản lý nhà cung cấp (`suppliers`) và vòng đời đơn nhập hàng (`purchase_orders`, `purchase_order_items`) theo luồng: `DRAFT → ORDERED → RECEIVED → CANCELLED`. Khi nhận hàng, hệ thống tạo giao dịch `PURCHASE_IN` và đẩy dữ liệu sang `cost-module` để tính giá vốn. Đảm bảo không nhận vượt số lượng đặt và không chỉnh sửa đơn sau khi đã `RECEIVED`.
+
+* **`cost-module`:** 
+  * **Trách nhiệm:** Tính toán giá vốn hàng bán (COGS) và quản lý các lớp chi phí tồn kho.
+  * **Logic chính:** Quản lý chi phí theo mô hình FIFO (`inventory_cost_layers`), mỗi lần nhập sinh ra một layer mới. Khi bán hàng, trừ dần chi phí từ các layer cũ nhất và ghi nhận mapping (`inventory_issues`). Hỗ trợ tính giá vốn theo đơn hàng, truy vết nguồn gốc chi phí, đảm bảo không âm `remaining_qty` và không vượt tổng lượng nhập.
+
+* **`transfer-module`:** 
+  * **Trách nhiệm:** Quản lý luân chuyển hàng hóa giữa các cửa hàng trong hệ thống.
+  * **Logic chính:** Quản lý phiếu chuyển kho (`stock_transfers`, `stock_transfer_items`) theo luồng: `DRAFT → SHIPPING → RECEIVED → CANCELLED`. Khi luân chuyển, tự động sinh giao dịch `TRANSFER_OUT` ở kho nguồn và `TRANSFER_IN` ở kho đích. Đảm bảo đồng bộ tồn kho, không cho phép chuyển cùng cửa hàng và ràng buộc `received_qty <= sent_qty`.
 
 ---
 
@@ -165,7 +180,6 @@ Hệ thống sử dụng cơ chế xác thực kết hợp giữa **JWT Stateles
 * Bảo mật API, quản lý Token và Phân quyền RBAC sâu.
 
 ### Ngoài Phạm Vi (Out-of-Scope)
-* **Quản lý Kho & Chuỗi Cung Ứng:** Đơn mua hàng (Purchase Orders), Nhà cung cấp, Chuyển kho nội bộ (Stock Transfers), Tính giá vốn (Cost-layer) hoàn toàn không nằm trong phạm vi tài liệu Sales này.
 * **Xử lý Giao dịch Thực:** Các cổng thanh toán (VNPAY, Momo) mới chỉ được thiết kế sẵn các Interface chờ (Stubbed), chưa tích hợp thực tế.
 * **Vận chuyển:** Giao hàng và tracking Last-mile.
 
