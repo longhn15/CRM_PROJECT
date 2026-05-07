@@ -1,0 +1,12 @@
+package com.crm.retail.modules.iam.repository;
+
+import com.crm.retail.modules.iam.entity.UserPermission;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface UserPermissionRepository extends JpaRepository<UserPermission, String> {
+    List<UserPermission> findByUserId(String userId);
+}

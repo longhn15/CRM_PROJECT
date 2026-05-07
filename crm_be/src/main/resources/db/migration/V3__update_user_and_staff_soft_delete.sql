@@ -1,0 +1,3 @@
+ALTER TABLE users ADD COLUMN verified_at DATETIME;
+ALTER TABLE users ADD COLUMN deleted_at DATETIME;
+ALTER TABLE users ADD COLUMN deleted_by VARCHAR(36);
