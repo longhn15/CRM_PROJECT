@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #b40065;
+  --color-primary-light: #e10080;
+  --color-secondary: #006783;
+}
+
+@layer base {
+  body {
+    @apply font-sans;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 25px 50px -12px rgba(40, 23, 28, 0.1);
+  }
+
+  .bg-dynamic-gradient {
+    background: linear-gradient(135deg, #ffd9e3 0%, #ffffff 50%, #bce9ff 100%);
+  }
+
+  .bg-grid {
+    background-image: radial-gradient(circle, rgba(180, 0, 101, 0.05) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .pink-gradient {
+    background: linear-gradient(90deg, #b40065 0%, #e10080 100%);
+  }
+}

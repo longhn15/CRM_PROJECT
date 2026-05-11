@@ -28,7 +28,7 @@ public class AuthCleanupJob {
         int batchSize = 1000;
 
         do {
-            deletedCount = authSessionRepository.deleteExpiredSessionsBatch(cutoffDate, batchSize);
+            deletedCount = authSessionRepository.deleteExpiredSessionsBatch(cutoffDate);
             totalDeleted += deletedCount;
             if (deletedCount > 0) {
                 log.info("Deleted {} expired sessions in this batch. Total: {}", deletedCount, totalDeleted);
@@ -58,7 +58,7 @@ public class AuthCleanupJob {
         int batchSize = 1000;
 
         do {
-            deletedCount = revokedAccessTokenRepository.deleteExpiredTokensBatch(cutoffDate, batchSize);
+            deletedCount = revokedAccessTokenRepository.deleteExpiredTokensBatch(cutoffDate);
             totalDeleted += deletedCount;
             if (deletedCount > 0) {
                 log.info("Deleted {} expired revoked tokens in this batch. Total: {}", deletedCount, totalDeleted);

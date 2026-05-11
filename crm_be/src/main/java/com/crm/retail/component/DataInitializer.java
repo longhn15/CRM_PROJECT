@@ -1,5 +1,7 @@
 package com.crm.retail.component;
 
+import java.time.LocalDateTime;
+
 import com.crm.retail.modules.user.constant.UserStatus;
 import com.crm.retail.modules.iam.constant.PermissionScope;
 import com.crm.retail.modules.iam.constant.RoleStatus;
@@ -13,8 +15,10 @@ import com.crm.retail.modules.iam.entity.UserRole;
 import com.crm.retail.modules.iam.repository.*;
 import com.crm.retail.modules.user.entity.User;
 import com.crm.retail.modules.user.repository.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -48,6 +52,7 @@ public class DataInitializer implements CommandLineRunner {
         initRoles();
         initDepartments();
         initAdminUser();
+        initSalesManagerUser();
     }
 
     private void initModules() {
@@ -223,5 +228,37 @@ public class DataInitializer implements CommandLineRunner {
             log.info("Role {} created successfully.", code);
             return roleRepository.save(role);
         });
+    }
+
+    private void initSalesManagerUser() {
+        String username = "hoangngoclong";
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) {
+            log.info("Creating sales manager user: {}...", username);
+            user = User.builder()
+                    .username(username)
+                    .passwordHash(passwordEncoder.encode("123456"))
+                    .email("hoangngoclong204@gmail.com")
+                    .status(UserStatus.ACTIVE)
+                    .createdBy("SYSTEM")
+                    .tokenVersion(0)
+                    .failedLoginCount(0)
+                    .verifiedAt(LocalDateTime.now())
+                    .build();
+            userRepository.save(user);
+            log.info("Sales manager user created successfully.");
+        }
+
+        Role salesManagerRole = roleRepository.findByCode("SALES_MANAGER").orElse(null);
+        if (user != null && salesManagerRole != null) {
+            if (!userRoleRepository.existsByUserIdAndRoleId(user.getId(), salesManagerRole.getId())) {
+                UserRole ur = new UserRole();
+                ur.setUser(user);
+                ur.setRole(salesManagerRole);
+                ur.setCreatedBy("SYSTEM");
+                userRoleRepository.save(ur);
+                log.info("Assigned SALES_MANAGER role to user: {}", username);
+            }
+        }
     }
 }

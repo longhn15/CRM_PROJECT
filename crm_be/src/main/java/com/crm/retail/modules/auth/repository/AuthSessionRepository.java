@@ -1,17 +1,16 @@
 package com.crm.retail.modules.auth.repository;
 
-import com.crm.retail.modules.auth.entity.AuthSession;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
+import com.crm.retail.modules.auth.entity.AuthSession;
 
 @Repository
 public interface AuthSessionRepository extends JpaRepository<AuthSession, String> {
@@ -49,6 +48,6 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, String
      * Xóa các session đã hết hạn trước một thời điểm nhất định (Theo batch)
      */
     @Modifying
-    @Query(value = "DELETE FROM auth_sessions WHERE expires_at < :cutoffDate LIMIT :batchSize", nativeQuery = true)
-    int deleteExpiredSessionsBatch(@Param("cutoffDate") LocalDateTime cutoffDate, @Param("batchSize") int batchSize);
+    @Query(value = "DELETE FROM auth_sessions WHERE expires_at < :cutoffDate LIMIT 1000", nativeQuery = true)
+    int deleteExpiredSessionsBatch(@Param("cutoffDate") LocalDateTime cutoffDate);
 }

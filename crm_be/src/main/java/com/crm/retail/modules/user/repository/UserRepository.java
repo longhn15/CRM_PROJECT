@@ -30,9 +30,11 @@ public interface UserRepository extends JpaRepository<User, String>, JpaSpecific
     """)
     Optional<User> findByUsernameWithPermissions(@Param("username") String username);
 
-    @Query(value = """
-        SELECT id FROM users 
-        WHERE MATCH(username, email) AGAINST(:keyword IN BOOLEAN MODE)
-        """, nativeQuery = true)
+    @Query(
+        value = "SELECT id FROM `users` " +
+                "WHERE MATCH(username, email) " +
+                "AGAINST(:keyword IN BOOLEAN MODE)",
+        nativeQuery = true
+    )
     List<String> findIdsByFullText(@Param("keyword") String keyword);
 }
