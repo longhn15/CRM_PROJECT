@@ -1,4 +1,15 @@
 import axiosInstance from './axiosInstance';
+import type { User } from '../types/auth';
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+}
 
 export interface ForgotPasswordRequest {
   email: string;
@@ -18,6 +29,22 @@ export interface ForgotPasswordResponse {
 }
 
 const authApi = {
+  /**
+   * Login user
+   */
+  login: async (username: string, password: string): Promise<LoginResponse> => {
+    const response = await axiosInstance.post('/auth/login', {
+      username,
+      password,
+    } as LoginRequest);
+    return response.data.data;
+  },
+
+  getMe: async (): Promise<User> => {
+    const response = await axiosInstance.get('/auth/me');
+    return response.data.data;
+  },
+
   /**
    * Step 1: Request forgot password - gửi OTP tới email
    */

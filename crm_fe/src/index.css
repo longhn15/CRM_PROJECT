@@ -1,37 +1,44 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 @theme {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #b40065;
-  --color-primary-light: #e10080;
-  --color-secondary: #006783;
+  --font-be-vietnam: "Be Vietnam Pro", sans-serif;
+  --font-inter: "Inter", sans-serif;
+
+  --color-primary-brand: #004ac6;
+  --color-primary-container: #2563eb;
+  --color-surface-base: #f8f9ff;
+  --color-surface-container-low: #f1f5f9;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-high: #dce9ff;
+  --color-on-surface: #0b1c30;
+  --color-outline-variant: #c3c6d7;
+  --color-tertiary-container: #007f36;
+  --color-on-tertiary-fixed: #002109;
+  --color-error-brand: #ba1a1a;
+  --color-error-container: #ffdad6;
 }
 
 @layer base {
   body {
-    @apply font-sans;
+    @apply bg-surface-base text-on-surface font-inter antialiased;
   }
 }
 
-@layer utilities {
-  .glass-card {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 25px 50px -12px rgba(40, 23, 28, 0.1);
+@layer components {
+  .premium-headline {
+    @apply font-be-vietnam tracking-tight;
   }
 
-  .bg-dynamic-gradient {
-    background: linear-gradient(135deg, #ffd9e3 0%, #ffffff 50%, #bce9ff 100%);
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    @apply align-middle;
   }
 
-  .bg-grid {
-    background-image: radial-gradient(circle, rgba(180, 0, 101, 0.05) 1px, transparent 1px);
-    background-size: 24px 24px;
+  .ghost-border {
+    @apply border border-outline-variant/20;
   }
 
-  .pink-gradient {
-    background: linear-gradient(90deg, #b40065 0%, #e10080 100%);
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-xl border border-white/40;
   }
 }

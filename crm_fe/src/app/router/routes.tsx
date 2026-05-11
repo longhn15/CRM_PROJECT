@@ -19,6 +19,13 @@ import PromotionListPage from '../../features/promotions/pages/PromotionListPage
 import StoreListPage from '../../features/stores/pages/StoreListPage';
 import AnalyticsPage from '../../features/analytics/pages/AnalyticsPage';
 import SettingsPage from '../../features/settings/pages/SettingsPage';
+import StaffPage from '../../features/staff/pages/StaffPage';
+
+// Roles pages
+import CreateRole from '../../features/roles/pages/CreateRolePage';
+import PermissionMatrix from '../../features/roles/pages/PermissionMatrixPage';
+import RoleManagement from '../../features/roles/pages/RoleManagementPage';
+import UserOverrides from '../../features/roles/pages/UserOverridesPage';
 
 import ProtectedRoute from './ProtectedRoute';
 
@@ -141,6 +148,67 @@ export const routes = [
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <SettingsPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/staff',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <StaffPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+
+  {
+    path: '/roles/create',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <CreateRole />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/roles/permission-matrix',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <PermissionMatrix />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/roles/management',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <RoleManagement />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/roles/user-overrides',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <UserOverrides />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>
