@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -12,6 +12,7 @@ import {
   Settings,
   ChevronDown,
   ShieldPlusIcon,
+  X,
 } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 
@@ -42,7 +43,7 @@ const menuItems = [
 ];
 
 const Sidebar: React.FC = () => {
-  const { sidebarCollapsed } = useAppStore();
+  const { sidebarCollapsed, toggleSidebar, setSidebarCollapsed } = useAppStore();
   const location = useLocation();
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
 
@@ -50,11 +51,52 @@ const Sidebar: React.FC = () => {
 
   const isSubmenuActive = (children: any[]) => children.some(child => location.pathname === child.path);
 
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) {
+        setSidebarCollapsed(false);
+      }
+    };
+
+    // Run once on mount
+    handleResize();
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [setSidebarCollapsed]);
+
+  // Close submenu on route change
+  useEffect(() => {
+    setOpenSubmenu(null);
+  }, [location.pathname]);
+
   return (
     <aside
-      className={`fixed left-0 top-16 h-[calc(100vh-64px)] bg-white border-r border-gray-200 overflow-y-auto transition-all duration-300 z-30 ${sidebarCollapsed ? 'w-20' : 'w-64'
+      className={`fixed left-0 top-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-40 scrollbar-hide ${sidebarCollapsed ? 'w-20 overflow-y-visible' : 'w-64 overflow-y-auto'
         }`}
     >
+      {/* Brand Header */}
+      <div className={`h-16 flex items-center border-b border-gray-100 ${sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-5'}`}>
+        {!sidebarCollapsed && (
+          <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent truncate">
+            CRM Retail
+          </span>
+        )}
+        {sidebarCollapsed ? (
+          <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+            <span className="text-white text-sm font-bold">C</span>
+          </div>
+        ) : (
+          <button
+            onClick={toggleSidebar}
+            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+            title="Thu nhỏ"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
+      </div>
+
       <nav className="p-4 space-y-2">
         {menuItems.map((item) => {
           const Icon = item.icon;
@@ -63,12 +105,12 @@ const Sidebar: React.FC = () => {
 
           if (item.children) {
             return (
-              <div key={item.id}>
+              <div key={item.id} className="relative group">
                 <button
                   onClick={() => setOpenSubmenu(isOpen ? null : item.id)}
                   className={`flex items-center justify-between w-full px-4 py-3 rounded-lg transition-colors ${active
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-700 hover:bg-gray-50'
+                    ? 'bg-blue-50 text-blue-600'
+                    : 'text-gray-700 hover:bg-gray-50'
                     }`}
                   title={sidebarCollapsed ? item.label : ''}
                 >
@@ -80,6 +122,32 @@ const Sidebar: React.FC = () => {
                     <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                   )}
                 </button>
+
+                {/* Floating submenu for collapsed sidebar */}
+                {isOpen && sidebarCollapsed && (
+                  <div className="absolute left-full bottom-0 ml-2 w-48 bg-white border border-gray-200 rounded-lg shadow-xl py-2 z-50 max-h-[calc(100vh-100px)] overflow-y-auto">
+                    <div className="px-4 py-2 mb-1 border-b border-gray-50">
+                      <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{item.label}</span>
+                    </div>
+                    {item.children.map((child) => {
+                      const childActive = isActive(child.path);
+                      return (
+                        <Link
+                          key={child.id}
+                          to={child.path}
+                          className={`block px-4 py-3 text-sm transition-colors ${childActive
+                            ? 'bg-blue-50 text-blue-600 font-medium'
+                            : 'text-gray-600 hover:bg-gray-50'
+                            }`}
+                        >
+                          {child.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Inline submenu for expanded sidebar */}
                 {isOpen && !sidebarCollapsed && (
                   <div className="ml-8 mt-2 space-y-1">
                     {item.children.map((child) => {
@@ -88,9 +156,9 @@ const Sidebar: React.FC = () => {
                         <Link
                           key={child.id}
                           to={child.path}
-                          className={`block px-4 py-2 text-sm rounded-lg transition-colors ${childActive
-                              ? 'bg-blue-50 text-blue-600'
-                              : 'text-gray-600 hover:bg-gray-50'
+                          className={`block px-4 py-3 text-sm rounded-lg transition-colors ${childActive
+                            ? 'bg-blue-50 text-blue-600'
+                            : 'text-gray-600 hover:bg-gray-50'
                             }`}
                         >
                           {child.label}
@@ -108,8 +176,8 @@ const Sidebar: React.FC = () => {
               <Link
                 to={item.path}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${active
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-700 hover:bg-gray-50'
+                  ? 'bg-blue-50 text-blue-600'
+                  : 'text-gray-700 hover:bg-gray-50'
                   }`}
                 title={sidebarCollapsed ? item.label : ''}
               >

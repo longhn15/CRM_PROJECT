@@ -211,14 +211,14 @@ export default function ModuleManagementPage() {
 
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Quản lý Module</h1>
-            <p className="mt-2 text-gray-600">
+            <p className="mt-2 text-gray-600 max-w-2xl">
               Quản lý danh sách các module trong hệ thống, bao gồm tìm kiếm, thêm, sửa và xóa.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:shrink-0">
             <button
               onClick={() => {
                 setShowDeleted(prev => !prev);
@@ -244,7 +244,7 @@ export default function ModuleManagementPage() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white rounded-lg border border-gray-200 p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -319,6 +319,9 @@ export default function ModuleManagementPage() {
                   <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                     Mô Tả
                   </th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    Trạng Thái
+                  </th>
                   <th className="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
                     Thao Tác
                   </th>
@@ -327,7 +330,7 @@ export default function ModuleManagementPage() {
               <tbody className="divide-y divide-gray-200">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={4} className="px-6 py-4 text-center text-gray-500">
+                    <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
                       <div className="flex items-center justify-center gap-2">
                         <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                         Đang tải dữ liệu...
@@ -336,7 +339,7 @@ export default function ModuleManagementPage() {
                   </tr>
                 ) : modules.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-6 py-4 text-center text-gray-500">
+                    <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
                       <div className="py-8">
                         <p className="text-lg font-medium text-gray-400">Không tìm thấy module nào</p>
                         <p className="text-sm text-gray-400">Thử thay đổi từ khóa tìm kiếm hoặc thêm module mới.</p>
@@ -352,6 +355,17 @@ export default function ModuleManagementPage() {
                       <td className="px-6 py-4 text-gray-900 font-medium">{module.name}</td>
                       <td className="px-6 py-4 text-gray-600 text-sm">
                         {module.description || '-'}
+                      </td>
+                      <td className="px-6 py-4">
+                        {module.deletedAt ? (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 border border-red-200">
+                            Đã xóa
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                            Hoạt động
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">

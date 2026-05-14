@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, Menu } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useNavigate } from 'react-router-dom';
@@ -16,26 +16,20 @@ const Topbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
+    <header className={`sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm transition-all duration-300 ${sidebarCollapsed ? 'ml-20' : 'ml-64'
+      }`}>
       <div className="flex items-center justify-between h-16 px-4 md:px-6">
-        {/* Left: Menu toggle */}
-        <button
-          onClick={toggleSidebar}
-          className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors md:hidden"
-          aria-label="Toggle sidebar"
-        >
-          {sidebarCollapsed ? (
-            <Menu className="w-6 h-6" />
-          ) : (
-            <X className="w-6 h-6" />
+        {/* Left: Toggle button - only visible when sidebar is collapsed */}
+        <div className="w-10">
+          {sidebarCollapsed && (
+            <button
+              onClick={toggleSidebar}
+              className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+              title="Mở sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
           )}
-        </button>
-
-        {/* Center: Title placeholder */}
-        <div className="flex-1 px-4">
-          <h1 className="text-lg font-semibold text-gray-900 hidden md:block">
-            CRM Retail
-          </h1>
         </div>
 
         {/* Right: User menu */}

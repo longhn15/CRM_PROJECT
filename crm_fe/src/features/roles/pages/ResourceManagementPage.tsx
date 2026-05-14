@@ -214,14 +214,14 @@ export default function ResourceManagementPage() {
 
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Quản lý Resource</h1>
-            <p className="mt-2 text-gray-600">
+            <p className="mt-2 text-gray-600 max-w-2xl">
               Quản lý danh sách các resource trong hệ thống, bao gồm tìm kiếm, thêm, sửa và xóa.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:shrink-0">
             <button
               onClick={() => {
                 setShowDeleted(prev => !prev);
@@ -247,7 +247,7 @@ export default function ResourceManagementPage() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white rounded-lg border border-gray-200 p-4">
             <div className="flex items-center justify-between">
               <div>
