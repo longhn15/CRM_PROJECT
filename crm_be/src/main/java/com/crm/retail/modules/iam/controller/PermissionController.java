@@ -1,19 +1,30 @@
 package com.crm.retail.modules.iam.controller;
 
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.crm.retail.common.response.ApiSuccessResponse;
 import com.crm.retail.modules.iam.dto.request.CreatePermissionRequest;
 import com.crm.retail.modules.iam.dto.request.UpdatePermissionRequest;
+import com.crm.retail.modules.iam.dto.response.PermissionMatrixResponse;
 import com.crm.retail.modules.iam.dto.response.PermissionResponse;
+import com.crm.retail.modules.iam.service.PermissionEvaluationService;
 import com.crm.retail.modules.iam.service.PermissionService;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/permissions")
@@ -21,6 +32,7 @@ import java.util.List;
 public class PermissionController {
 
     private final PermissionService permissionService;
+    private final PermissionEvaluationService permissionEvaluationService;
 
     @PostMapping
     @PreAuthorize("hasAuthority('PERMISSION:CREATE')")
@@ -62,4 +74,56 @@ public class PermissionController {
         PermissionResponse response = permissionService.restorePermission(id);
         return ApiSuccessResponse.of(response, HttpStatus.OK, "Khôi phục permission thành công");
     }
+
+    /**
+     * Lấy cấu trúc phân cấp quyền (Module → Resource → Action → Permission)
+     * Dùng cho frontend để vẽ cây quyền
+     *
+     * @return Cấu trúc phân cấp với tất cả quyền
+     */
+    @GetMapping("/matrix")
+    @PreAuthorize("hasAuthority('PERMISSION:READ')")
+    public ApiSuccessResponse<List<PermissionMatrixResponse>> getPermissionMatrix() {
+        List<PermissionMatrixResponse> matrix = permissionService.getPermissionMatrix();
+        return ApiSuccessResponse.of(matrix);
+    }
+
+    /**
+     * Lấy quyền có hiệu lực của người dùng
+     * Kết hợp quyền từ vai trò + ghi đè cá nhân
+     *
+     * @param userId ID người dùng
+     * @return Danh sách quyền có hiệu lực
+     */
+    @GetMapping("/users/{userId}/effective")
+    @PreAuthorize("hasAuthority('PERMISSION:READ')")
+    public ApiSuccessResponse<java.util.Set<String>> getEffectivePermissions(@PathVariable String userId) {
+        java.util.Set<String> effectivePermissions = permissionEvaluationService.getEffectivePermissions(userId);
+        return ApiSuccessResponse.of(effectivePermissions);
+    }
+
+    /**
+     * Kiểm tra người dùng có quyền cụ thể hay không
+     * Endpoint debug/utility - admin only
+     *
+     * @param userId ID người dùng
+     * @param permissionCode Mã quyền (ví dụ: "order.view")
+     * @return true/false
+     */
+    @GetMapping("/check/{userId}")
+    @PreAuthorize("hasAuthority('PERMISSION:READ')")
+    public ApiSuccessResponse<java.util.Map<String, Object>> checkPermission(
+            @PathVariable String userId,
+            @RequestParam String permissionCode) {
+        boolean hasPermission = permissionEvaluationService.hasPermission(userId, permissionCode);
+
+        return ApiSuccessResponse.of(
+                java.util.Map.of(
+                        "userId", userId,
+                        "permissionCode", permissionCode,
+                        "hasPermission", hasPermission
+                )
+        );
+    }
 }
+

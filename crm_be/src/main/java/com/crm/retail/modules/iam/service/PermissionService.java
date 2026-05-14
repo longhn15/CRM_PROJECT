@@ -1,10 +1,11 @@
 package com.crm.retail.modules.iam.service;
 
+import java.util.List;
+
 import com.crm.retail.modules.iam.dto.request.CreatePermissionRequest;
 import com.crm.retail.modules.iam.dto.request.UpdatePermissionRequest;
+import com.crm.retail.modules.iam.dto.response.PermissionMatrixResponse;
 import com.crm.retail.modules.iam.dto.response.PermissionResponse;
-
-import java.util.List;
 
 public interface PermissionService {
     PermissionResponse createPermission(CreatePermissionRequest request);
@@ -14,4 +15,9 @@ public interface PermissionService {
     List<PermissionResponse> getPermissionsByModule(String moduleId);
     void softDeletePermission(String id);
     PermissionResponse restorePermission(String id);
+    
+    /**
+     * Lấy cấu trúc phân cấp quyền (Module → Resource → Action → Permission)
+     */
+    List<PermissionMatrixResponse> getPermissionMatrix();
 }

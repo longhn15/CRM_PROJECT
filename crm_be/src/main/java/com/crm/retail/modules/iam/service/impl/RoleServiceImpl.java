@@ -14,6 +14,7 @@ import com.crm.retail.modules.iam.repository.RoleRepository;
 import com.crm.retail.modules.iam.repository.UserRoleRepository;
 import com.crm.retail.modules.iam.service.RoleService;
 import com.crm.retail.modules.iam.specification.RoleSpecification;
+import com.crm.retail.modules.audit.service.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +24,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -36,6 +38,7 @@ public class RoleServiceImpl implements RoleService {
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
     private final RoleMapper roleMapper;
+    private final AuditLogService auditLogService;
 
     @Override
     @Transactional
@@ -50,6 +53,20 @@ public class RoleServiceImpl implements RoleService {
         role.setCreatedBy(currentUserId);
 
         role = roleRepository.save(role);
+
+        // Audit logging
+        auditLogService.logRoleAction(
+                currentUserId,
+                "System", // TODO: Get actual username
+                "CREATE",
+                role.getId(),
+                role.getName(),
+                null,
+                String.format("Name: %s, Description: %s", role.getName(), role.getDescription()),
+                "Created new role",
+                null, // TODO: Get IP address
+                null  // TODO: Get user agent
+        );
 
         return roleMapper.toResponse(role);
     }
@@ -109,13 +126,35 @@ public class RoleServiceImpl implements RoleService {
             throw new AppException(ErrorCode.ROLE_NOT_FOUND);
         }
 
+        String oldValue = String.format("Name: %s, Description: %s, Status: %s",
+                role.getName(), role.getDescription(), role.getStatus());
+
         roleMapper.updateRole(role, request);
 
         String currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
         role.setUpdatedBy(currentUserId);
         role.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
 
-        return roleMapper.toResponse(roleRepository.save(role));
+        Role updatedRole = roleRepository.save(role);
+
+        String newValue = String.format("Name: %s, Description: %s, Status: %s",
+                updatedRole.getName(), updatedRole.getDescription(), updatedRole.getStatus());
+
+        // Audit logging
+        auditLogService.logRoleAction(
+                currentUserId,
+                "System", // TODO: Get actual username
+                "UPDATE",
+                role.getId(),
+                role.getName(),
+                oldValue,
+                newValue,
+                "Updated role information",
+                null, // TODO: Get IP address
+                null  // TODO: Get user agent
+        );
+
+        return roleMapper.toResponse(updatedRole);
     }
 
     @Override
@@ -132,8 +171,24 @@ public class RoleServiceImpl implements RoleService {
             throw new AppException(ErrorCode.ROLE_HAS_USERS);
         }
 
-        String timestamp = String.valueOf(System.currentTimeMillis());
         String currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
+
+        // Audit logging before deletion
+        auditLogService.logRoleAction(
+                currentUserId,
+                "System", // TODO: Get actual username
+                "DELETE",
+                role.getId(),
+                role.getName(),
+                String.format("Name: %s, Description: %s, Status: %s",
+                        role.getName(), role.getDescription(), role.getStatus()),
+                null,
+                "Deleted role",
+                null, // TODO: Get IP address
+                null  // TODO: Get user agent
+        );
+
+        String timestamp = String.valueOf(System.currentTimeMillis());
         String prefix = "__deleted__" + timestamp + "__";
 
         role.setCode(prefix + role.getCode());

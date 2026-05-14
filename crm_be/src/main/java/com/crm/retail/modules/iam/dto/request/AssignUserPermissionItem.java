@@ -1,5 +1,6 @@
 package com.crm.retail.modules.iam.dto.request;
 
+import com.crm.retail.modules.iam.constant.OverrideType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -16,6 +17,6 @@ public class AssignUserPermissionItem {
     @NotBlank(message = "Permission ID không được để trống")
     private String permissionId;
 
-    @NotNull(message = "Trạng thái isAllowed không được để trống")
-    private Boolean isAllowed;
+    @NotNull(message = "Kiểu ghi đè không được để trống")
+    private OverrideType overrideType;
 }

@@ -1,9 +1,11 @@
 package com.crm.retail.modules.iam.dto.response;
 
-import com.crm.retail.modules.iam.constant.PermissionScope;
-import lombok.Data;
-
 import java.time.LocalDateTime;
+
+import com.crm.retail.modules.iam.constant.OverrideType;
+import com.crm.retail.modules.iam.constant.PermissionScope;
+
+import lombok.Data;
 
 @Data
 public class PermissionResponse {
@@ -18,7 +20,7 @@ public class PermissionResponse {
     private String actionName;
     private PermissionScope scope;
     private String description;
-    private Boolean isAllowed;
+    private OverrideType overrideType;
     
     private LocalDateTime createdAt;
     private String createdBy;

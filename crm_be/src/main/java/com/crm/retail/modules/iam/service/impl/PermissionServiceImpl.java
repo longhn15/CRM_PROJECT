@@ -6,8 +6,10 @@ import com.crm.retail.common.util.SecurityUtils;
 import com.crm.retail.common.util.StringUtil;
 import com.crm.retail.modules.iam.dto.request.CreatePermissionRequest;
 import com.crm.retail.modules.iam.dto.request.UpdatePermissionRequest;
+import com.crm.retail.modules.iam.dto.response.PermissionMatrixResponse;
 import com.crm.retail.modules.iam.dto.response.PermissionResponse;
 import com.crm.retail.modules.iam.entity.Action;
+import com.crm.retail.modules.iam.entity.Module;
 import com.crm.retail.modules.iam.entity.Permission;
 import com.crm.retail.modules.iam.entity.Resource;
 import com.crm.retail.modules.iam.mapper.PermissionMapper;
@@ -24,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -176,5 +180,63 @@ public class PermissionServiceImpl implements PermissionService {
 
         permission = permissionRepository.save(permission);
         return permissionMapper.toResponse(permission);
+    }
+
+    /**
+     * Lấy cấu trúc phân cấp quyền
+     * Module → Resource → Action → Permission
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<PermissionMatrixResponse> getPermissionMatrix() {
+        List<Module> modules = moduleRepository.findAllByDeletedAtIsNull();
+        List<Action> actions = actionRepository.findAllByDeletedAtIsNull();
+        List<Resource> resources = resourceRepository.findAllByDeletedAtIsNull();
+        List<Permission> permissions = permissionRepository.findAllByDeletedAtIsNull();
+
+        Map<String, Permission> permissionMap = permissions.stream()
+                .collect(Collectors.toMap(
+                        perm -> perm.getResource().getId() + ":" + perm.getAction().getId(),
+                        perm -> perm
+                ));
+
+        return modules.stream().map(module -> {
+            List<PermissionMatrixResponse.ResourceWithPermissions> resourceModels = resources.stream()
+                    .filter(resource -> resource.getModule() != null)
+                    .filter(resource -> resource.getModule().getId().equals(module.getId()))
+                    .map(resource -> {
+                        List<PermissionMatrixResponse.ActionWithPermission> actionModels = actions.stream()
+                                .map(action -> {
+                                    Permission permission = permissionMap.get(resource.getId() + ":" + action.getId());
+
+                                    return PermissionMatrixResponse.ActionWithPermission.builder()
+                                            .actionId(action.getId())
+                                            .actionName(action.getName())
+                                            .actionCode(action.getCode())
+                                            .permissionId(permission != null ? permission.getId() : null)
+                                            .permissionCode(permission != null ? permission.getCode() : null)
+                                            .permissionName(permission != null ? permission.getName() : null)
+                                            .description(permission != null ? permission.getDescription() : null)
+                                            .build();
+                                })
+                                .collect(Collectors.toList());
+
+                        return PermissionMatrixResponse.ResourceWithPermissions.builder()
+                                .resourceId(resource.getId())
+                                .resourceName(resource.getName())
+                                .resourceCode(resource.getCode())
+                                .actions(actionModels)
+                                .build();
+                    })
+                    .collect(Collectors.toList());
+
+            return PermissionMatrixResponse.builder()
+                    .moduleId(module.getId())
+                    .moduleName(module.getName())
+                    .moduleCode(module.getCode())
+                    .moduleDescription(module.getDescription())
+                    .resources(resourceModels)
+                    .build();
+        }).collect(Collectors.toList());
     }
 }

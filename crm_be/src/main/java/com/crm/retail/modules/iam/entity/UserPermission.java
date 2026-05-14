@@ -1,8 +1,11 @@
 package com.crm.retail.modules.iam.entity;
 
+import com.crm.retail.modules.iam.constant.OverrideType;
 import com.crm.retail.modules.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -43,8 +46,9 @@ public class UserPermission {
     @JoinColumn(name = "permission_id", nullable = false)
     private Permission permission;
 
-    @Column(name = "is_allowed", nullable = false)
-    private Boolean isAllowed;
+    @Column(name = "override_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private OverrideType overrideType;
 
     @Column(name = "created_at", updatable = false)
     @CreationTimestamp

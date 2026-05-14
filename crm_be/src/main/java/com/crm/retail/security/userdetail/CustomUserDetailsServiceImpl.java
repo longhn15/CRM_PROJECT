@@ -1,5 +1,6 @@
 package com.crm.retail.security.userdetail;
 
+import com.crm.retail.modules.iam.constant.OverrideType;
 import com.crm.retail.modules.iam.constant.RoleStatus;
 import com.crm.retail.modules.iam.entity.RolePermission;
 import com.crm.retail.modules.iam.entity.UserPermission;
@@ -55,11 +56,12 @@ public class CustomUserDetailsServiceImpl implements CustomUserDetailsService {
         Set<UserPermission> userPermissions = user.getUserPermissions() != null ? user.getUserPermissions() : new HashSet<>();
         for (UserPermission up : userPermissions) {
             if (up.getPermission() != null && up.getPermission().getDeletedAt() == null) {
-                if (Boolean.TRUE.equals(up.getIsAllowed())) {
+                if (up.getOverrideType() == OverrideType.ALLOW) {
                     authoritiesSet.add(up.getPermission().getCode());
-                } else {
+                } else if (up.getOverrideType() == OverrideType.DENY) {
                     authoritiesSet.remove(up.getPermission().getCode());
                 }
+                // INHERIT: không làm gì, giữ nguyên quyền từ vai trò
             }
         }
 

@@ -1,18 +1,22 @@
 package com.crm.retail.modules.iam.controller;
 
-import com.crm.retail.common.response.ApiSuccessResponse;
-import com.crm.retail.modules.iam.dto.request.AssignUserPermissionsRequest;
-import com.crm.retail.modules.iam.dto.response.PermissionResponse;
-import com.crm.retail.modules.iam.service.UserPermissionService;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import com.crm.retail.common.response.ApiSuccessResponse;
+import com.crm.retail.modules.iam.dto.request.AssignUserPermissionsRequest;
+import com.crm.retail.modules.iam.dto.response.UserPermissionsResponse;
+import com.crm.retail.modules.iam.service.UserPermissionService;
 
-import java.util.List;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -32,8 +36,8 @@ public class UserPermissionController {
 
     @GetMapping("/{userId}/permissions")
     @PreAuthorize("hasAuthority('USER_PERMISSION:READ')")
-    public ApiSuccessResponse<List<PermissionResponse>> getUserPermissions(@PathVariable String userId) {
-        List<PermissionResponse> response = userPermissionService.getUserPermissions(userId);
-        return ApiSuccessResponse.of(response, HttpStatus.OK, "Lấy danh sách permission của người dùng thành công");
+    public ApiSuccessResponse<UserPermissionsResponse> getUserPermissions(@PathVariable String userId) {
+        UserPermissionsResponse response = userPermissionService.getUserPermissionOverview(userId);
+        return ApiSuccessResponse.of(response, HttpStatus.OK, "Lấy thông tin quyền hiệu lực của người dùng thành công");
     }
 }

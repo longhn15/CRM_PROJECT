@@ -21,15 +21,77 @@ import AnalyticsPage from '../../features/analytics/pages/AnalyticsPage';
 import SettingsPage from '../../features/settings/pages/SettingsPage';
 import StaffPage from '../../features/staff/pages/StaffPage';
 
-// Roles pages
+// IAM pages
 import CreateRole from '../../features/roles/pages/CreateRolePage';
 import PermissionMatrix from '../../features/roles/pages/PermissionMatrixPage';
+import PermissionManagement from '../../features/roles/pages/PermissionManagementPage';
 import RoleManagement from '../../features/roles/pages/RoleManagementPage';
 import UserOverrides from '../../features/roles/pages/UserOverridesPage';
 
 import ProtectedRoute from './ProtectedRoute';
 
 export const routes = [
+  {
+    path: '/iam/roles',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <RoleManagement />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/roles/create',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <CreateRole />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/roles/:roleId/permissions',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <PermissionMatrix />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/permissions',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <PermissionManagement />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/users/:userId/overrides',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <UserOverrides />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+
   // Public routes
   {
     path: '/login',
@@ -168,51 +230,19 @@ export const routes = [
 
   {
     path: '/roles/create',
-    element: (
-      <ProtectedRoute>
-        <AppLayout>
-          <Suspense fallback={<Spinner fullScreen />}>
-            <CreateRole />
-          </Suspense>
-        </AppLayout>
-      </ProtectedRoute>
-    ),
+    element: <Navigate to="/iam/roles/create" replace />,
   },
   {
     path: '/roles/permission-matrix',
-    element: (
-      <ProtectedRoute>
-        <AppLayout>
-          <Suspense fallback={<Spinner fullScreen />}>
-            <PermissionMatrix />
-          </Suspense>
-        </AppLayout>
-      </ProtectedRoute>
-    ),
+    element: <Navigate to="/iam/roles" replace />,
   },
   {
     path: '/roles/management',
-    element: (
-      <ProtectedRoute>
-        <AppLayout>
-          <Suspense fallback={<Spinner fullScreen />}>
-            <RoleManagement />
-          </Suspense>
-        </AppLayout>
-      </ProtectedRoute>
-    ),
+    element: <Navigate to="/iam/roles" replace />,
   },
   {
     path: '/roles/user-overrides',
-    element: (
-      <ProtectedRoute>
-        <AppLayout>
-          <Suspense fallback={<Spinner fullScreen />}>
-            <UserOverrides />
-          </Suspense>
-        </AppLayout>
-      </ProtectedRoute>
-    ),
+    element: <Navigate to="/iam/users/arch-99210/overrides" replace />,
   },
 
   // Fallback

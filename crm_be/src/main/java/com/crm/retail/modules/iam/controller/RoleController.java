@@ -86,7 +86,7 @@ public class RoleController {
     }
 
     @GetMapping("/{id}/permissions")
-    @PreAuthorize("hasAuthority('ROLE_READ')")
+    @PreAuthorize("hasAuthority('ROLE:READ')")
     public ApiSuccessResponse<List<PermissionResponse>> getRolePermissions(@PathVariable String id) {
         return ApiSuccessResponse.of(rolePermissionService.getRolePermissions(id));
     }
