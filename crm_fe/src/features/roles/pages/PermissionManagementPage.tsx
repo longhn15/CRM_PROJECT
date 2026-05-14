@@ -1,9 +1,15 @@
-import React, { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
-import { usePermissionsList, useCreatePermission, useUpdatePermission, useDeletePermission, useLockPermission, useUnlockPermission } from '../../../hooks/useIAM';
-import { Search, Plus, Edit2, Trash2, Lock, Unlock } from 'lucide-react';
+import {
+  usePermissionsList,
+  useCreatePermission,
+  useUpdatePermission,
+  useDeletePermission,
+} from '../../../hooks/useIAM';
+import { Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../../components/common/Modal';
+import Pagination from '../../../components/common/Pagination';
+import axiosInstance from '../../../services/axiosInstance';
 
 interface PermissionFormData {
   code: string;
@@ -11,434 +17,694 @@ interface PermissionFormData {
   description?: string;
   resourceId: string;
   actionId: string;
+  scope: 'OWN' | 'STORE' | 'ALL';
+}
+
+interface Resource {
+  id: string;
+  name: string;
+}
+
+interface Action {
+  id: string;
+  name: string;
+}
+
+interface BaseResponse<T> {
+  status: string;
+  code: number;
+  message: string;
+  data: T;
 }
 
 export default function PermissionManagementPage() {
-  const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize] = useState(7);
+
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [actions, setActions] = useState<Action[]>([]);
+
   const [formData, setFormData] = useState<PermissionFormData>({
     code: '',
     name: '',
     description: '',
     resourceId: '',
     actionId: '',
+    scope: 'ALL',
   });
 
-  // Queries and Mutations
-  const { data: permissionsResponse, isLoading } = usePermissionsList({
-    page: currentPage - 1,
-    size: pageSize,
-    search: searchTerm,
+  // =========================
+  // Queries & Mutations
+  // =========================
+
+  const { data: permissionsResponse, isLoading, refetch } =
+    usePermissionsList({
+      page: currentPage - 1,
+      size: pageSize,
+      search: appliedSearchTerm || undefined,
+    });
+
+  // Separate stats query: count active permissions from the full list,
+  // not only the current pagination page.
+  const { data: allPermissionsForStatsResponse } = usePermissionsList({
+    page: 0,
+    size: 1000,
   });
+
+  // Debug logging
+  useEffect(() => {
+    console.log('DEBUG - permissionsResponse:', permissionsResponse);
+    console.log('DEBUG - permissionsResponse type:', typeof permissionsResponse);
+    console.log('DEBUG - is array?', Array.isArray(permissionsResponse));
+    if (permissionsResponse && typeof permissionsResponse === 'object') {
+      console.log('DEBUG - keys:', Object.keys(permissionsResponse));
+    }
+  }, [permissionsResponse]);
 
   const createMutation = useCreatePermission();
   const updateMutation = useUpdatePermission();
   const deleteMutation = useDeletePermission();
-  const lockMutation = useLockPermission();
-  const unlockMutation = useUnlockPermission();
 
-  // Extract permissions from response
+  // =========================
+  // Fetch dropdown data
+  // =========================
+
+  useEffect(() => {
+    const fetchDropdownData = async () => {
+      try {
+        const [resourceRes, actionRes] = await Promise.all([
+          axiosInstance.get<BaseResponse<Resource[]>>('/resources'),
+          axiosInstance.get<BaseResponse<Action[]>>('/actions'),
+        ]);
+
+        setResources(resourceRes.data.data || []);
+        setActions(actionRes.data.data || []);
+      } catch (error) {
+        console.error('Error fetching dropdown data:', error);
+      }
+    };
+
+    fetchDropdownData();
+  }, []);
+
+  // =========================
+  // Permissions data
+  // =========================
+
   const permissions = useMemo(() => {
     if (!permissionsResponse) return [];
-    // Handle both array and paginated response
-    if (Array.isArray(permissionsResponse)) return permissionsResponse;
-    if (permissionsResponse.content) return permissionsResponse.content;
+
+    // API wraps data in response.data
+    const data = permissionsResponse.data || permissionsResponse;
+
+    if (Array.isArray(data)) {
+      return data;
+    }
+
+    if (data.content) {
+      return data.content;
+    }
+
     return [];
+  }, [permissionsResponse]);
+
+  const totalPermissions = useMemo(() => {
+    if (!permissionsResponse) return 0;
+
+    const data = permissionsResponse.data || permissionsResponse;
+
+    if (data.totalElements) {
+      return data.totalElements;
+    }
+
+    if (Array.isArray(data)) {
+      return data.length;
+    }
+
+    return 0;
   }, [permissionsResponse]);
 
   const totalPages = useMemo(() => {
     if (!permissionsResponse) return 1;
-    if (permissionsResponse.totalPages) return permissionsResponse.totalPages;
-    return Math.ceil((permissionsResponse.length || 0) / pageSize);
-  }, [permissionsResponse, pageSize]);
+
+    const data = permissionsResponse.data || permissionsResponse;
+
+    if (data.totalPages) {
+      return data.totalPages;
+    }
+
+    return Math.ceil(totalPermissions / pageSize);
+  }, [permissionsResponse, totalPermissions, pageSize]);
+
+  const activePermissionCount = useMemo(() => {
+    if (!allPermissionsForStatsResponse) return 0;
+
+    const statsData =
+      allPermissionsForStatsResponse.data || allPermissionsForStatsResponse;
+
+    const statsPermissions = Array.isArray(statsData)
+      ? statsData
+      : statsData.content || [];
+
+    return statsPermissions.filter((p: any) => !p.locked).length;
+  }, [allPermissionsForStatsResponse]);
+
+  // =========================
+  // Helpers
+  // =========================
+
+  const getResourceName = (resourceId: string): string => {
+    return (
+      resources.find((r) => r.id === resourceId)?.name || resourceId || '-'
+    );
+  };
+
+  const getActionName = (actionId: string): string => {
+    return actions.find((a) => a.id === actionId)?.name || actionId || '-';
+  };
+
+  // =========================
+  // Form handlers
+  // =========================
 
   const handleOpenForm = (permission?: any) => {
     if (permission) {
       setEditingId(permission.id);
+
       setFormData({
         code: permission.code,
         name: permission.name,
-        description: permission.description,
-        resourceId: permission.resource?.id || '',
-        actionId: permission.action?.id || '',
+        description: permission.description || '',
+        resourceId:
+          permission.resourceId || permission.resource?.id || '',
+        actionId:
+          permission.actionId || permission.action?.id || '',
+        scope: permission.scope || 'ALL',
       });
     } else {
       setEditingId(null);
+
       setFormData({
         code: '',
         name: '',
         description: '',
         resourceId: '',
         actionId: '',
+        scope: 'ALL',
       });
     }
+
     setIsFormOpen(true);
   };
 
   const handleCloseForm = () => {
     setIsFormOpen(false);
+
     setEditingId(null);
+
+    setFormData({
+      code: '',
+      name: '',
+      description: '',
+      resourceId: '',
+      actionId: '',
+      scope: 'ALL',
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     try {
       if (editingId) {
         await updateMutation.mutateAsync({
           id: editingId,
-          data: formData,
+          ...formData,
         });
       } else {
         await createMutation.mutateAsync(formData);
       }
+
       handleCloseForm();
+      setCurrentPage(1);
+      refetch();
     } catch (error) {
       console.error('Error saving permission:', error);
     }
   };
 
+  // =========================
+  // Delete
+  // =========================
+
   const handleDelete = async (id: string) => {
-    if (confirm('Bạn có chắc muốn xóa quyền này?')) {
-      try {
-        await deleteMutation.mutateAsync(id);
-      } catch (error) {
-        console.error('Error deleting permission:', error);
-      }
+    if (!window.confirm('Bạn chắc chắn muốn xóa quyền này?')) {
+      return;
+    }
+
+    try {
+      await deleteMutation.mutateAsync(id);
+      setCurrentPage(1);
+      refetch();
+    } catch (error) {
+      console.error('Error deleting permission:', error);
     }
   };
 
-  const handleLock = async (id: string) => {
-    try {
-      await lockMutation.mutateAsync(id);
-    } catch (error) {
-      console.error('Error locking permission:', error);
-    }
-  };
 
-  const handleUnlock = async (id: string) => {
-    try {
-      await unlockMutation.mutateAsync(id);
-    } catch (error) {
-      console.error('Error unlocking permission:', error);
-    }
-  };
+
+  // =========================
+  // Search
+  // =========================
 
   const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
+    setSearchInput(value);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const normalizedKeyword = searchInput.trim();
+    setAppliedSearchTerm(normalizedKeyword);
     setCurrentPage(1);
+  };
+
+  // =========================
+  // Pagination
+  // =========================
+
+  const handlePagination = (page: number) => {
+    setCurrentPage(page);
   };
 
   return (
     <div>
-      <IamBreadcrumbs
-        items={[
-          { label: 'System', path: '/dashboard' },
-          { label: 'Roles & Permissions', path: '/iam/roles' },
-          { label: 'Permission Management' },
-        ]}
-      />
+      <IamBreadcrumbs currentLabel="Permission Management" />
 
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Quản lý Quyền Hạn</h1>
-            <p className="mt-2 text-gray-600">
-              Quản lý danh sách quyền hạn trong hệ thống, tìm kiếm, thêm, sửa, xóa và khóa/mở khóa quyền hạn.
+            <h1 className="text-3xl font-black text-on-surface tracking-tight font-headline">
+              Quản lý Quyền Hạn
+            </h1>
+
+            <p className="text-on-surface/60 text-sm mt-1 font-body">
+              Quản lý các quyền hạn và phân quyền trong hệ thống.
             </p>
           </div>
+
           <button
+            className="flex items-center gap-2 bg-primary-brand text-white px-6 py-3 rounded-xl font-bold shadow-lg shadow-primary-brand/20 hover:opacity-90 transition-all active:scale-95"
             onClick={() => handleOpenForm()}
-            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            type="button"
           >
-            <Plus className="w-5 h-5" />
+            <span className="material-symbols-outlined whitespace-nowrap">
+              add
+            </span>
+
             Thêm Quyền
           </button>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Tổng quyền</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {permissionsResponse?.totalElements || 0}
-                </p>
-              </div>
-              <div className="text-3xl text-blue-600">📋</div>
-            </div>
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-inter">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-outline-variant/10">
+          <div className="flex items-center justify-between mb-4">
+            <span className="p-2 bg-primary-brand/10 rounded-lg text-primary-brand">
+              <span className="material-symbols-outlined fill">
+                verified_user
+              </span>
+            </span>
+
+            <span className="text-xs font-bold text-primary-brand px-2 py-1 bg-primary-brand/10 rounded-full">
+              TOTAL
+            </span>
           </div>
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Quyền hoạt động</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {permissions.filter((p: any) => !p.locked).length}
-                </p>
-              </div>
-              <div className="text-3xl text-green-600">✓</div>
-            </div>
+
+          <div className="text-2xl font-black font-headline text-on-surface">
+            {totalPermissions}
           </div>
-          <div className="bg-white rounded-lg border border-gray-200 p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600">Quyền khóa</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {permissions.filter((p: any) => p.locked).length}
-                </p>
-              </div>
-              <div className="text-3xl text-red-600">🔒</div>
-            </div>
+
+          <div className="text-xs font-bold text-on-surface/40 uppercase tracking-widest mt-1">
+            Tổng số quyền
           </div>
         </div>
 
-        {/* Search Bar */}
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-4 py-2">
-            <Search className="w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Tìm kiếm theo code hoặc tên quyền..."
-              value={searchTerm}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              className="flex-1 bg-transparent outline-none text-gray-900"
-            />
-          </div>
-        </div>
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-outline-variant/10">
+          <div className="flex items-center justify-between mb-4">
+            <span className="p-2 bg-green-100 rounded-lg text-green-600">
+              <span className="material-symbols-outlined fill">
+                check_circle
+              </span>
+            </span>
 
-        {/* Table */}
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-700">Code</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-700">Tên</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-700">Mô tả</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-700">Resource</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-700">Action</th>
-                  <th className="text-left px-6 py-3 font-semibold text-gray-700">Trạng thái</th>
-                  <th className="text-center px-6 py-3 font-semibold text-gray-700">Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-4 text-center text-gray-500">
-                      Đang tải...
-                    </td>
-                  </tr>
-                ) : permissions.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-4 text-center text-gray-500">
-                      Không có quyền nào
-                    </td>
-                  </tr>
-                ) : (
-                  permissions.map((permission: any) => (
-                    <tr key={permission.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 font-mono text-sm text-gray-900">
-                        {permission.code}
-                      </td>
-                      <td className="px-6 py-4 text-gray-900">{permission.name}</td>
-                      <td className="px-6 py-4 text-gray-600 text-sm">
-                        {permission.description || '-'}
-                      </td>
-                      <td className="px-6 py-4 text-gray-600 text-sm">
-                        {permission.resourceName || '-'}
-                      </td>
-                      <td className="px-6 py-4 text-gray-600 text-sm">
-                        {permission.actionName || '-'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-block flex justify-center items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium ${permission.locked
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-green-100 text-green-800'
-                            }`}
-                        >
-                          {permission.locked ? 'Khóa' : 'Hoạt động'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleOpenForm(permission)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                            title="Sửa"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          {permission.locked ? (
-                            <button
-                              onClick={() => handleUnlock(permission.id)}
-                              className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                              title="Mở khóa"
-                            >
-                              <Unlock className="w-4 h-4" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleLock(permission.id)}
-                              className="p-2 text-orange-600 hover:bg-orange-50 rounded-lg transition-colors"
-                              title="Khóa"
-                            >
-                              <Lock className="w-4 h-4" />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => handleDelete(permission.id)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Xóa"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+            <span className="text-xs font-bold text-green-600 px-2 py-1 bg-green-100 rounded-full">
+              ACTIVE
+            </span>
           </div>
 
-          {/* Pagination */}
-          <div className="bg-gray-50 border-t border-gray-200 px-6 py-4 flex items-center justify-between">
-            <div className="text-sm text-gray-600">
-              Hiển thị {permissions.length} trên tổng số{' '}
-              {permissionsResponse?.totalElements || 0} quyền
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Trước
-              </button>
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const page = currentPage - 2 + i;
-                if (page < 1 || page > totalPages) return null;
-                return (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`px-3 py-1 rounded ${currentPage === page
-                      ? 'bg-blue-600 text-white'
-                      : 'border border-gray-300 text-gray-700 hover:bg-gray-100'
-                      }`}
-                  >
-                    {page}
-                  </button>
-                );
-              })}
-              <button
-                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1 rounded border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Sau
-              </button>
-            </div>
+          <div className="text-2xl font-black font-headline text-on-surface">
+            {activePermissionCount}
+          </div>
+
+          <div className="text-xs font-bold text-on-surface/40 uppercase tracking-widest mt-1">
+            Quyền hoạt động
           </div>
         </div>
       </div>
 
-      {/* Form Modal */}
-      <Modal isOpen={isFormOpen} onClose={handleCloseForm} title={editingId ? 'Sửa Quyền' : 'Thêm Quyền'}>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Code <span className="text-red-500">*</span>
-            </label>
+      {/* Search */}
+      <div className="bg-white rounded-2xl shadow-sm border border-outline-variant/10 p-6 mb-8">
+          <form className="flex gap-3" onSubmit={handleSearchSubmit}>
+          <div className="flex-1 relative">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface/30 text-sm">
+              search
+            </span>
+
             <input
               type="text"
-              value={formData.code}
-              onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="VD: PERMISSION:READ"
+              placeholder="Tìm kiếm theo code hoặc tên quyền..."
+              value={searchInput}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg text-sm font-bold focus:ring-2 focus:ring-primary-brand/10 transition-all"
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tên <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Tên quyền"
-            />
-          </div>
+          <button
+            type="submit"
+            className="px-5 py-2.5 bg-primary-brand text-white rounded-lg text-sm font-bold hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
+          >
+            Tìm
+          </button>
+        </form>
+      </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Mô tả
-            </label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Mô tả về quyền này"
-              rows={3}
-            />
-          </div>
+      {/* Table */}
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="text-left px-6 py-3 font-semibold text-gray-700">
+                  Code
+                </th>
 
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Resource ID
+                <th className="text-left px-6 py-3 font-semibold text-gray-700">
+                  Tên
+                </th>
+
+                <th className="text-left px-6 py-3 font-semibold text-gray-700">
+                  Mô tả
+                </th>
+
+                <th className="text-left px-6 py-3 font-semibold text-gray-700">
+                  Resource
+                </th>
+
+                <th className="text-left px-6 py-3 font-semibold text-gray-700">
+                  Action
+                </th>
+
+                <th className="text-left px-6 py-3 font-semibold text-gray-700">
+                  Trạng thái
+                </th>
+
+                <th className="text-center px-6 py-3 font-semibold text-gray-700">
+                  Hành động
+                </th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-gray-200">
+              {isLoading ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-6 py-4 text-center text-gray-500"
+                  >
+                    Đang tải...
+                  </td>
+                </tr>
+              ) : permissions.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-6 py-4 text-center text-gray-500"
+                  >
+                    Không có quyền nào
+                  </td>
+                </tr>
+              ) : (
+                permissions.map((permission: any) => (
+                  <tr key={permission.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 font-mono text-sm text-gray-900">
+                      {permission.code}
+                    </td>
+
+                    <td className="px-6 py-4 text-gray-900">
+                      {permission.name}
+                    </td>
+
+                    <td className="px-6 py-4 text-gray-600 text-sm">
+                      {permission.description || '-'}
+                    </td>
+
+                    <td className="px-6 py-4 text-gray-600 text-sm">
+                      {permission.resourceName ||
+                        getResourceName(permission.resourceId)}
+                    </td>
+
+                    <td className="px-6 py-4 text-gray-600 text-sm">
+                      {permission.actionName ||
+                        getActionName(permission.actionId)}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex justify-center items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium ${
+                          permission.locked
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-green-100 text-green-800'
+                        }`}
+                      >
+                        {permission.locked ? 'Khóa' : 'Hoạt động'}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => handleOpenForm(permission)}
+                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="Sửa"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+
+                        <button
+                          onClick={() => handleDelete(permission.id)}
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Xóa"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <Pagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalPage={totalPages}
+          totalElements={totalPermissions}
+          handlePagination={handlePagination}
+        />
+      </div>
+
+      {/* Modal */}
+
+        {/* Modal */}
+      <Modal
+        isOpen={isFormOpen}
+        onClose={handleCloseForm}
+        title={editingId ? 'Sửa Quyền' : 'Thêm Quyền'}
+        size="lg"
+      >
+        <form onSubmit={handleSubmit} className="flex flex-col max-h-[calc(100vh-120px)]">
+          {/* Form Body - Scrollable */}
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            {/* Grid 2 columns layout */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Code Field */}
+              <div>
+                <label className="block text-sm font-bold text-on-surface mb-2">
+                  Code <span className="text-error-brand">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.code}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      code: e.target.value,
+                    })
+                  }
+                  required
+                  disabled={!!editingId}
+                  className="w-full px-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg font-body text-sm focus:ring-2 focus:ring-primary-brand/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  placeholder="VD: USER:READ"
+                />
+              </div>
+
+              {/* Name Field */}
+              <div>
+                <label className="block text-sm font-bold text-on-surface mb-2">
+                  Tên <span className="text-error-brand">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      name: e.target.value,
+                    })
+                  }
+                  required
+                  className="w-full px-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg font-body text-sm focus:ring-2 focus:ring-primary-brand/20 transition-all"
+                  placeholder="Tên quyền"
+                />
+              </div>
+
+              {/* Resource Field */}
+              <div>
+                <label className="block text-sm font-bold text-on-surface mb-2">
+                  Resource <span className="text-error-brand">*</span>
+                </label>
+                <select
+                  value={formData.resourceId}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      resourceId: e.target.value,
+                    })
+                  }
+                  required
+                  className="w-full px-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg font-body text-sm focus:ring-2 focus:ring-primary-brand/20 transition-all"
+                >
+                  <option value="">-- Chọn Resource --</option>
+                  {resources.map((resource) => (
+                    <option key={resource.id} value={resource.id}>
+                      {resource.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Action Field */}
+              <div>
+                <label className="block text-sm font-bold text-on-surface mb-2">
+                  Action <span className="text-error-brand">*</span>
+                </label>
+                <select
+                  value={formData.actionId}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      actionId: e.target.value,
+                    })
+                  }
+                  required
+                  className="w-full px-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg font-body text-sm focus:ring-2 focus:ring-primary-brand/20 transition-all"
+                >
+                  <option value="">-- Chọn Action --</option>
+                  {actions.map((action) => (
+                    <option key={action.id} value={action.id}>
+                      {action.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Scope Field */}
+              <div>
+                <label className="block text-sm font-bold text-on-surface mb-2">
+                  Phạm vi <span className="text-error-brand">*</span>
+                </label>
+                <select
+                  value={formData.scope}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      scope: e.target.value as 'OWN' | 'STORE' | 'ALL',
+                    })
+                  }
+                  required
+                  className="w-full px-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg font-body text-sm focus:ring-2 focus:ring-primary-brand/20 transition-all"
+                >
+                  <option value="OWN">Riêng (OWN)</option>
+                  <option value="STORE">Cửa hàng (STORE)</option>
+                  <option value="ALL">Toàn hệ thống (ALL)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Description - Full Width */}
+            <div className="mt-4 md:col-span-2">
+              <label className="block text-sm font-bold text-on-surface mb-2">
+                Mô tả
               </label>
-              <input
-                type="text"
-                value={formData.resourceId}
-                onChange={(e) => setFormData({ ...formData, resourceId: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="ID của resource"
+              <textarea
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    description: e.target.value,
+                  })
+                }
+                rows={2}
+                className="w-full px-4 py-2.5 bg-surface-container-low border border-outline-variant/10 rounded-lg font-body text-sm focus:ring-2 focus:ring-primary-brand/20 transition-all resize-none"
+                placeholder="Mô tả quyền (tùy chọn)"
               />
             </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Action ID
-              </label>
-              <input
-                type="text"
-                value={formData.actionId}
-                onChange={(e) => setFormData({ ...formData, actionId: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="ID của action"
-              />
-            </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-4">
+          {/* Sticky Footer */}
+          <div className="sticky bottom-0 flex items-center gap-3 px-5 py-3 border-t border-outline-variant/10 bg-white">
             <button
               type="button"
               onClick={handleCloseForm}
-              className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className="flex-1 px-4 py-2.5 rounded-lg border border-outline-variant/10 font-bold text-sm text-on-surface hover:bg-surface-container-low transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 rounded-lg bg-primary-brand text-white font-bold text-sm hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {editingId ? 'Cập nhật' : 'Tạo mới'}
+              {createMutation.isPending || updateMutation.isPending
+                ? 'Đang xử lý...'
+                : editingId
+                  ? 'Cập nhật Quyền'
+                  : 'Tạo Quyền'}
             </button>
           </div>
         </form>
       </Modal>
-
+      </div>
     </div>
   );
 }

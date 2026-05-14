@@ -59,9 +59,9 @@ export interface UserPermissionsOverview {
     permissionName: string;
     resourceName: string;
     actionName: string;
-    overrideType: 'ALLOW' | 'DENY';
+    overrideType: string;
     reason?: string;
-    createdAt: string;
+    createdAt?: string;
   }[];
   effectivePermissions: string[];
   inheritedCount: number;

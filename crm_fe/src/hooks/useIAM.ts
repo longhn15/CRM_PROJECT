@@ -143,8 +143,22 @@ export const useUserPermissions = (userId: string) => {
   return useQuery({
     queryKey: queryKeys.userPermissions(userId),
     queryFn: async () => {
-      const response = await userPermissionApi.getUserPermissions(userId);
-      return unwrapSuccessData<UserPermissionsOverview>(response);
+      try {
+        console.log('[useUserPermissions] Fetching permissions for userId:', userId);
+        const response = await userPermissionApi.getUserPermissions(userId);
+        const data = unwrapSuccessData<UserPermissionsOverview>(response);
+        console.log('[useUserPermissions] Success:', data);
+        return data;
+      } catch (error: any) {
+        console.error('[useUserPermissions] Error fetching user permissions:', {
+          userId,
+          status: error?.response?.status,
+          statusText: error?.response?.statusText,
+          data: error?.response?.data,
+          message: error?.message,
+        });
+        throw error;
+      }
     },
     enabled: !!userId,
   });
@@ -200,7 +214,7 @@ export const useAuditLogsByEntityType = (entityType: string, params?: { page?: n
 // Permission Management hooks
 export const usePermissionsList = (params?: { page?: number; size?: number; search?: string }) => {
   return useQuery({
-    queryKey: queryKeys.permissionsList(),
+    queryKey: queryKeys.permissionsList(params),
     queryFn: async () => {
       const response = await permissionApi.getAllPermissions(params);
       return response;
@@ -228,7 +242,7 @@ export const useCreatePermission = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionsList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.permissions() });
     },
   });
 };
@@ -237,13 +251,12 @@ export const useUpdatePermission = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+    mutationFn: async ({ id, ...data }: any) => {
       const response = await permissionApi.updatePermission(id, data);
       return response.data;
     },
     onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionsList() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionDetail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.permissions() });
     },
   });
 };
@@ -257,7 +270,7 @@ export const useDeletePermission = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionsList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.permissions() });
     },
   });
 };
@@ -270,9 +283,8 @@ export const useLockPermission = () => {
       const response = await permissionApi.lockPermission(id);
       return response.data;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionsList() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionDetail(id) });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.permissions() });
     },
   });
 };
@@ -285,9 +297,8 @@ export const useUnlockPermission = () => {
       const response = await permissionApi.unlockPermission(id);
       return response.data;
     },
-    onSuccess: (_, id) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionsList() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.permissionDetail(id) });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.permissions() });
     },
   });
 };

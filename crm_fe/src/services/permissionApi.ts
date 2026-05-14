@@ -59,7 +59,9 @@ export const permissionApi = {
   // Note: backend wraps actual payload in `data`, unwrap it here so callers receive the list or paginated object.
   getAllPermissions: async (params?: { page?: number; size?: number; search?: string }): Promise<any> => {
     try {
+      console.log('DEBUG - API params:', params);
       const response = await axiosInstance.get('/permissions', { params });
+      console.log('DEBUG - API response:', response.data);
       // Unwrap ApiResponse.data if present, otherwise return whatever backend sent
       return response.data?.data ?? response.data;
     } catch (err: any) {

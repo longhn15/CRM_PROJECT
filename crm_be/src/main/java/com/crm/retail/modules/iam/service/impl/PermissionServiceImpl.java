@@ -1,5 +1,16 @@
 package com.crm.retail.modules.iam.service.impl;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.crm.retail.common.exception.AppException;
 import com.crm.retail.common.exception.ErrorCode;
 import com.crm.retail.common.util.SecurityUtils;
@@ -18,16 +29,9 @@ import com.crm.retail.modules.iam.repository.ModuleRepository;
 import com.crm.retail.modules.iam.repository.PermissionRepository;
 import com.crm.retail.modules.iam.repository.ResourceRepository;
 import com.crm.retail.modules.iam.service.PermissionService;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -115,6 +119,14 @@ public class PermissionServiceImpl implements PermissionService {
         return permissionRepository.findAllByDeletedAtIsNull().stream()
                 .map(permissionMapper::toResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PermissionResponse> getAllPermissions(Pageable pageable, String search) {
+        String searchTerm = search != null && !search.isEmpty() ? search : "";
+        Page<Permission> page = permissionRepository.findAllWithSearch(searchTerm, pageable);
+        return page.map(permissionMapper::toResponse);
     }
 
     @Override

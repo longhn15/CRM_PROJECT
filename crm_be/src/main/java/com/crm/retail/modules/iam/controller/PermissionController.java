@@ -2,6 +2,9 @@ package com.crm.retail.modules.iam.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -56,8 +59,13 @@ public class PermissionController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PERMISSION:READ')")
-    public ApiSuccessResponse<List<PermissionResponse>> getAllPermissions() {
-        return ApiSuccessResponse.of(permissionService.getAllPermissions());
+    public ApiSuccessResponse<Page<PermissionResponse>> getAllPermissions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<PermissionResponse> response = permissionService.getAllPermissions(pageable, search);
+        return ApiSuccessResponse.of(response);
     }
 
     @DeleteMapping("/{id}")

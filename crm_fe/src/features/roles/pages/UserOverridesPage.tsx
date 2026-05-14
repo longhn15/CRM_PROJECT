@@ -28,6 +28,9 @@ export default function UserOverrides() {
   const { userId } = useParams();
   const routeState = (location.state as UserOverridesLocationState | undefined) ?? {};
 
+  // Debug: Log extracted userId
+  console.log('[UserOverridesPage] Extracted userId:', userId);
+
   const { data: overview, isLoading, error } = useUserPermissions(userId ?? '');
   const assignUserPermissionsMutation = useAssignUserPermissions();
 

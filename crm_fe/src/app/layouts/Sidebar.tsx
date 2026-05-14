@@ -36,7 +36,8 @@ const menuItems = [
       { id: 'resource-management', label: 'Resource Management', path: '/iam/resources' },
       { id: 'action-management', label: 'Action Management', path: '/iam/actions' },
       { id: 'permission-management', label: 'Permission Management', path: '/iam/permissions' },
-      { id: 'user-overrides', label: 'User Overrides', path: '/iam/users/:userId/overrides' },
+      // NOTE: User Overrides must be accessed from Role Management page (after selecting a user)
+      // { id: 'user-overrides', label: 'User Overrides', path: '/iam/users/:userId/overrides' },
     ],
   },
   { id: 'settings', label: 'Settings', path: '/settings', icon: Settings },

@@ -50,7 +50,7 @@ public class ResourceController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('RESOURCE_READ')")
+    @PreAuthorize("hasAuthority('RESOURCE:READ')")
     public ApiSuccessResponse<List<ResourceResponse>> getAllResources() {
         return ApiSuccessResponse.of(resourceService.getAllResources());
     }
