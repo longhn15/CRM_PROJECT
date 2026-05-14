@@ -34,7 +34,9 @@ public class RateLimit extends OncePerRequestFilter {
     private static final String RL_IP_KEY = "rl:%s:ip:%s";
     private static final String RL_IDENTITY_KEY = "rl:%s:%s:%s";
 
-    enum KeyType { EMAIL, PHONE, DEVICE_ID }
+    enum KeyType {
+        EMAIL, PHONE, DEVICE_ID
+    }
 
     @Getter
     @AllArgsConstructor
@@ -58,35 +60,33 @@ public class RateLimit extends OncePerRequestFilter {
             local windowSec = tonumber(ARGV[3])
             local maxRequests = tonumber(ARGV[4])
             local member = ARGV[5]
-            
+
             redis.call('ZREMRANGEBYSCORE', key, 0, windowStart)
             redis.call('ZADD', key, now, member)
             redis.call('EXPIRE', key, windowSec + 2)
             local count = redis.call('ZCARD', key)
-            
+
             return count
             """;
 
     // =====================================================================
     // List 1: rate limit theo IP
     // =====================================================================
-    
+
     private static final Map<String, IpRule> IP_RULES = Map.of(
-            "/api/v1/auth/login",           new IpRule(2L, 60L),
-            "/api/v1/auth/resend-setup-email",   new IpRule(20L, 60L),
+            "/api/v1/auth/login", new IpRule(20L, 60L),
+            "/api/v1/auth/resend-setup-email", new IpRule(20L, 60L),
             "/api/v1/auth/forgot-password", new IpRule(20L, 3600L),
-            "/api/v1/auth/signup",          new IpRule(5L,  3600L)
-    );
+            "/api/v1/auth/signup", new IpRule(5L, 3600L));
 
     // =====================================================================
     // List 2: mỗi endpoint chỉ 1 rule duy nhất
     // =====================================================================
-    
+
     private static final Map<String, Layer2Rule> LAYER2_RULES = Map.of(
-            "/api/v1/auth/resend-setup-email",   new Layer2Rule(KeyType.EMAIL, 1L, 60L),
+            "/api/v1/auth/resend-setup-email", new Layer2Rule(KeyType.EMAIL, 1L, 60L),
             "/api/v1/auth/forgot-password", new Layer2Rule(KeyType.EMAIL, 1L, 60L),
-            "/api/v1/auth/signup",          new Layer2Rule(KeyType.EMAIL, 3L, 3600L)
-    );
+            "/api/v1/auth/signup", new Layer2Rule(KeyType.EMAIL, 3L, 3600L));
 
     // =====================================================================
     // Filter logic
@@ -94,8 +94,8 @@ public class RateLimit extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+            HttpServletResponse response,
+            FilterChain filterChain) throws ServletException, IOException {
 
         String path = request.getServletPath();
 
@@ -112,7 +112,8 @@ public class RateLimit extends OncePerRequestFilter {
 
         // Simplify path for key (e.g., /api/v1/auth/login -> auth:login)
         String pathKey = path.replace("/api/v1/", "").replace("/", ":");
-        if (pathKey.startsWith(":")) pathKey = pathKey.substring(1);
+        if (pathKey.startsWith(":"))
+            pathKey = pathKey.substring(1);
 
         // Tầng 1: IP
         String ipKey = String.format(RL_IP_KEY, pathKey, RequestUtils.extractIpAddress(requestToUse));
@@ -125,7 +126,8 @@ public class RateLimit extends OncePerRequestFilter {
         if (layer2Rule != null) {
             Optional<String> value = extractByType(layer2Rule.getType(), requestToUse);
             if (value.isPresent()) {
-                String key = String.format(RL_IDENTITY_KEY, pathKey, layer2Rule.getType().name().toLowerCase(), value.get());
+                String key = String.format(RL_IDENTITY_KEY, pathKey, layer2Rule.getType().name().toLowerCase(),
+                        value.get());
                 if (!isAllowed(key, layer2Rule.getMaxRequests(), layer2Rule.getWindowSec())) {
                     writeError(response, path, "Quá nhiều request, vui lòng thử lại sau!");
                     return;
@@ -138,16 +140,17 @@ public class RateLimit extends OncePerRequestFilter {
 
     private Optional<String> extractByType(KeyType type, HttpServletRequest request) {
         return switch (type) {
-            case EMAIL     -> extractBodyField("email", request);
-            case PHONE     -> extractBodyField("phone", request);
+            case EMAIL -> extractBodyField("email", request);
+            case PHONE -> extractBodyField("phone", request);
             case DEVICE_ID -> Optional.ofNullable(request.getHeader("X-Device-Id"))
-                                      .filter(v -> !v.isBlank());
+                    .filter(v -> !v.isBlank());
         };
     }
 
     private Optional<String> extractBodyField(String field, HttpServletRequest request) {
         String param = request.getParameter(field);
-        if (param != null && !param.isBlank()) return Optional.of(param.trim().toLowerCase());
+        if (param != null && !param.isBlank())
+            return Optional.of(param.trim().toLowerCase());
 
         if (request instanceof CachedBodyRequestWrapper cached) {
             try {
@@ -156,7 +159,8 @@ public class RateLimit extends OncePerRequestFilter {
                 if (fieldNode != null && !fieldNode.isNull()) {
                     return Optional.of(fieldNode.asText().trim().toLowerCase());
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
 
         return Optional.empty();
@@ -176,8 +180,7 @@ public class RateLimit extends OncePerRequestFilter {
                 String.valueOf(windowStart),
                 String.valueOf(windowSec),
                 String.valueOf(maxRequests),
-                member
-        );
+                member);
 
         return count == null || count <= maxRequests;
     }

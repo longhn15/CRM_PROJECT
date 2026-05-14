@@ -8,7 +8,7 @@ import { AppLayout, AuthLayout } from '../layouts';
 // Auth pages (existing)
 import LoginPage from '../../pages/LoginPage';
 import SignUpPage from '../../pages/SignUpPage';
-import ResetPasswordPage from '../../pages/ResetPasswordPage';
+import ForgotPasswordPage from '../../pages/ForgotPasswordPage';
 
 // Feature pages (stubs)
 import DashboardPage from '../../features/dashboard/pages/DashboardPage';
@@ -149,10 +149,10 @@ export const routes = [
     ),
   },
   {
-    path: '/reset-password',
+    path: '/forgot-password',
     element: (
       <AuthLayout>
-        <ResetPasswordPage />
+        <ForgotPasswordPage />
       </AuthLayout>
     ),
   },
