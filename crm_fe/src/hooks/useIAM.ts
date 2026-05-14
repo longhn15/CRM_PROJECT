@@ -1,11 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../services/query/queryKeys';
-import { permissionApi, roleApi, userPermissionApi, auditApi } from '../services/permissionApi';
-import { Role, Permission, PermissionMatrix, UserPermissionsOverview, AssignUserPermissionsRequest, CreateRoleRequest, UpdateRoleRequest, AssignPermissionsRequest, AuditLogResponse } from '../types/iam';
+import { permissionApi, roleApi, userPermissionApi, auditApi, moduleApi, resourceApi, actionApi } from '../services/permissionApi';
+import { Role, Permission, PermissionMatrix, UserPermissionsOverview, AssignUserPermissionsRequest, CreateRoleRequest, UpdateRoleRequest, AssignPermissionsRequest, AuditLogResponse, CountsResponse } from '../types/iam';
 
-const unwrapSuccessData = <T>(response: { data?: T } | { data?: { data?: T } }): T => {
-  const responseData = (response as { data?: { data?: T } }).data;
-  return responseData?.data ?? ((response as { data?: T }).data as T);
+const unwrapSuccessData = <T>(response: any): T => {
+  if (!response) return null as any;
+  // If the data is nested inside data.data
+  if (response.data && response.data.data) {
+    return response.data.data;
+  }
+  // If the data is directly in response.data (standard ApiResponse)
+  if (response.data !== undefined) {
+    return response.data;
+  }
+  // Fallback to response itself
+  return response;
 };
 
 // Role hooks
@@ -279,6 +288,284 @@ export const useUnlockPermission = () => {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.permissionsList() });
       queryClient.invalidateQueries({ queryKey: queryKeys.permissionDetail(id) });
+    },
+  });
+};
+
+// Module hooks
+export const useModulesList = (params?: { page?: number; size?: number; search?: string; includeDeleted?: boolean }) => {
+  return useQuery({
+    queryKey: queryKeys.modulesList(params),
+    queryFn: async () => {
+      const response = await moduleApi.getAllModules(params);
+      return response;
+    },
+  });
+};
+
+export const useModules = () => {
+  return useQuery({
+    queryKey: queryKeys.modules(),
+    queryFn: async () => {
+      const response = await moduleApi.getAllModulesList();
+      return unwrapSuccessData<any[]>(response);
+    },
+  });
+};
+
+export const useModuleCounts = () => {
+  return useQuery({
+    queryKey: queryKeys.modulesCounts(),
+    queryFn: async () => {
+      const response = await moduleApi.getModuleCounts();
+      const unwrapped = unwrapSuccessData<CountsResponse>(response);
+      console.log('Module Counts:', unwrapped);
+      return unwrapped;
+    },
+  });
+};
+
+export const useCreateModule = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: any) => {
+      const response = await moduleApi.createModule(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modules() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesCounts() });
+    },
+  });
+};
+
+export const useUpdateModule = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await moduleApi.updateModule(id, data);
+      return response.data;
+    },
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.moduleDetail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modules() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesCounts() });
+    },
+  });
+};
+
+export const useDeleteModule = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await moduleApi.deleteModule(id);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modules() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesCounts() });
+    },
+  });
+};
+
+export const useRestoreModule = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await moduleApi.restoreModule(id);
+      return response.data;
+    },
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.moduleDetail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modules() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.modulesCounts() });
+    },
+  });
+};
+
+// Resource hooks
+export const useResourcesList = (params?: { page?: number; size?: number; search?: string; moduleId?: string; includeDeleted?: boolean }) => {
+  return useQuery({
+    queryKey: queryKeys.resourcesList(params),
+    queryFn: async () => {
+      const response = await resourceApi.getAllResources(params);
+      return response;
+    },
+  });
+};
+
+export const useResources = () => {
+  return useQuery({
+    queryKey: queryKeys.resources(),
+    queryFn: async () => {
+      const response = await resourceApi.getAllResourcesList();
+      return unwrapSuccessData<any[]>(response);
+    },
+  });
+};
+
+export const useResourceCounts = () => {
+  return useQuery({
+    queryKey: queryKeys.resourcesCounts(),
+    queryFn: async () => {
+      const response = await resourceApi.getResourceCounts();
+      const unwrapped = unwrapSuccessData<CountsResponse>(response);
+      console.log('Resource Counts:', unwrapped);
+      return unwrapped;
+    },
+  });
+};
+
+export const useCreateResource = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: any) => {
+      const response = await resourceApi.createResource(data);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resources() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesCounts() });
+    },
+  });
+};
+
+export const useUpdateResource = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await resourceApi.updateResource(id, data);
+      return response.data;
+    },
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourceDetail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resources() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesCounts() });
+    },
+  });
+};
+
+export const useDeleteResource = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await resourceApi.deleteResource(id);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resources() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesCounts() });
+    },
+  });
+};
+
+export const useRestoreResource = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await resourceApi.restoreResource(id);
+      return response.data;
+    },
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourceDetail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resources() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.resourcesCounts() });
+    },
+  });
+};
+
+// Action hooks
+export const useActionsList = (params?: { page?: number; size?: number; search?: string; includeDeleted?: boolean }) => {
+  return useQuery({
+    queryKey: queryKeys.actionsList(params),
+    queryFn: async () => {
+      const response = await actionApi.getAllActions(params);
+      return response;
+    },
+  });
+};
+
+export const useActionCounts = () => {
+  return useQuery({
+    queryKey: queryKeys.actions(),
+    queryFn: async () => {
+      const response = await actionApi.getActionCounts();
+      return unwrapSuccessData<CountsResponse>(response);
+    },
+  });
+};
+
+export const useActions = () => {
+  return useQuery({
+    queryKey: queryKeys.actions(),
+    queryFn: async () => {
+      const response = await actionApi.getAllActionsList();
+      return unwrapSuccessData<any[]>(response);
+    },
+  });
+};
+
+export const useCreateAction = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: any) => actionApi.createAction(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.actionsList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.actions() });
+    },
+  });
+};
+
+export const useUpdateAction = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => actionApi.updateAction(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.actionsList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.actions() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.actionDetail(id) });
+    },
+  });
+};
+
+export const useDeleteAction = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => actionApi.deleteAction(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.actionsList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.actions() });
+    },
+  });
+};
+
+export const useRestoreAction = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => actionApi.restoreAction(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.actionsList() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.actions() });
     },
   });
 };

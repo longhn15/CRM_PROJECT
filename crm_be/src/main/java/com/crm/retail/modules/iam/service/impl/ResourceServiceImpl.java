@@ -7,6 +7,7 @@ import com.crm.retail.common.util.StringUtil;
 import com.crm.retail.modules.iam.dto.request.CreateResourceRequest;
 import com.crm.retail.modules.iam.dto.request.ResourceSearchRequest;
 import com.crm.retail.modules.iam.dto.request.UpdateResourceRequest;
+import com.crm.retail.modules.iam.dto.response.CountsResponse;
 import com.crm.retail.modules.iam.dto.response.ResourceResponse;
 import com.crm.retail.modules.iam.entity.Module;
 import com.crm.retail.modules.iam.entity.Resource;
@@ -206,5 +207,17 @@ public class ResourceServiceImpl implements ResourceService {
 
         resource = resourceRepository.save(resource);
         return resourceMapper.toResponse(resource);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CountsResponse getResourceCounts() {
+        long activeCount = resourceRepository.countByDeletedAtIsNull();
+        long deletedCount = resourceRepository.countByDeletedAtIsNotNull();
+        return CountsResponse.builder()
+                .total(activeCount + deletedCount)
+                .active(activeCount)
+                .deleted(deletedCount)
+                .build();
     }
 }

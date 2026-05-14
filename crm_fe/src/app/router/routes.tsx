@@ -26,6 +26,9 @@ import CreateRole from '../../features/roles/pages/CreateRolePage';
 import PermissionMatrix from '../../features/roles/pages/PermissionMatrixPage';
 import PermissionManagement from '../../features/roles/pages/PermissionManagementPage';
 import RoleManagement from '../../features/roles/pages/RoleManagementPage';
+import ModuleManagement from '../../features/roles/pages/ModuleManagementPage';
+import ResourceManagement from '../../features/roles/pages/ResourceManagementPage';
+import ActionManagement from '../../features/roles/pages/ActionManagementPage';
 import UserOverrides from '../../features/roles/pages/UserOverridesPage';
 
 import ProtectedRoute from './ProtectedRoute';
@@ -74,6 +77,42 @@ export const routes = [
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <PermissionManagement />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/modules',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <ModuleManagement />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/resources',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <ResourceManagement />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/iam/actions',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <ActionManagement />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>

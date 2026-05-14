@@ -2,6 +2,7 @@ package com.crm.retail.modules.iam.service;
 
 import com.crm.retail.modules.iam.dto.request.CreateModuleRequest;
 import com.crm.retail.modules.iam.dto.request.UpdateModuleRequest;
+import com.crm.retail.modules.iam.dto.response.CountsResponse;
 import com.crm.retail.modules.iam.dto.response.ModuleResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,4 +17,5 @@ public interface ModuleService {
     Page<ModuleResponse> searchModules(com.crm.retail.modules.iam.dto.request.ModuleSearchRequest request);
     void softDeleteModule(String id);
     ModuleResponse restoreModule(String id);
+    CountsResponse getModuleCounts();
 }

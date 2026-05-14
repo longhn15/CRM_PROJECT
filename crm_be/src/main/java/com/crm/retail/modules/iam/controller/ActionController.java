@@ -1,12 +1,15 @@
 package com.crm.retail.modules.iam.controller;
 
 import com.crm.retail.common.response.ApiSuccessResponse;
+import com.crm.retail.modules.iam.dto.request.ActionSearchRequest;
 import com.crm.retail.modules.iam.dto.request.CreateActionRequest;
 import com.crm.retail.modules.iam.dto.request.UpdateActionRequest;
 import com.crm.retail.modules.iam.dto.response.ActionResponse;
+import com.crm.retail.modules.iam.dto.response.CountsResponse;
 import com.crm.retail.modules.iam.service.ActionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -41,10 +44,22 @@ public class ActionController {
         return ApiSuccessResponse.of(actionService.getActionById(id));
     }
 
+    @GetMapping("/search")
+    @PreAuthorize("hasAuthority('ACTION:READ')")
+    public ApiSuccessResponse<Page<ActionResponse>> searchActions(ActionSearchRequest request) {
+        return ApiSuccessResponse.of(actionService.searchActions(request));
+    }
+
     @GetMapping
-    @PreAuthorize("hasAuthority('ACTION_READ')")
+    @PreAuthorize("hasAuthority('ACTION:READ')")
     public ApiSuccessResponse<List<ActionResponse>> getAllActions() {
         return ApiSuccessResponse.of(actionService.getAllActions());
+    }
+
+    @GetMapping("/counts")
+    @PreAuthorize("hasAuthority('ACTION:READ')")
+    public ApiSuccessResponse<CountsResponse> getActionCounts() {
+        return ApiSuccessResponse.of(actionService.getActionCounts());
     }
 
     @DeleteMapping("/{id}")

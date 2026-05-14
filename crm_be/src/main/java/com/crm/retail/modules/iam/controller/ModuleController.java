@@ -3,6 +3,7 @@ package com.crm.retail.modules.iam.controller;
 import com.crm.retail.common.response.ApiSuccessResponse;
 import com.crm.retail.modules.iam.dto.request.CreateModuleRequest;
 import com.crm.retail.modules.iam.dto.request.UpdateModuleRequest;
+import com.crm.retail.modules.iam.dto.response.CountsResponse;
 import com.crm.retail.modules.iam.dto.response.ModuleResponse;
 import com.crm.retail.modules.iam.dto.response.PermissionResponse;
 import com.crm.retail.modules.iam.dto.response.ResourceResponse;
@@ -55,9 +56,15 @@ public class ModuleController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('MODULE_READ')")
+    @PreAuthorize("hasAuthority('MODULE:READ')")
     public ApiSuccessResponse<java.util.List<ModuleResponse>> getAllModules() {
         return ApiSuccessResponse.of(moduleService.getAllModules());
+    }
+
+    @GetMapping("/counts")
+    @PreAuthorize("hasAuthority('MODULE:READ')")
+    public ApiSuccessResponse<CountsResponse> getModuleCounts() {
+        return ApiSuccessResponse.of(moduleService.getModuleCounts());
     }
 
     @DeleteMapping("/{id}")

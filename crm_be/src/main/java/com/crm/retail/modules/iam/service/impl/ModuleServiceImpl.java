@@ -7,6 +7,7 @@ import com.crm.retail.common.util.StringUtil;
 import com.crm.retail.modules.iam.dto.request.CreateModuleRequest;
 import com.crm.retail.modules.iam.dto.request.ModuleSearchRequest;
 import com.crm.retail.modules.iam.dto.request.UpdateModuleRequest;
+import com.crm.retail.modules.iam.dto.response.CountsResponse;
 import com.crm.retail.modules.iam.dto.response.ModuleResponse;
 import com.crm.retail.modules.iam.entity.Module;
 import com.crm.retail.modules.iam.mapper.ModuleMapper;
@@ -171,5 +172,17 @@ public class ModuleServiceImpl implements ModuleService {
 
         module = moduleRepository.save(module);
         return moduleMapper.toResponse(module);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CountsResponse getModuleCounts() {
+        long activeCount = moduleRepository.countByDeletedAtIsNull();
+        long deletedCount = moduleRepository.countByDeletedAtIsNotNull();
+        return CountsResponse.builder()
+                .total(activeCount + deletedCount)
+                .active(activeCount)
+                .deleted(deletedCount)
+                .build();
     }
 }

@@ -14,8 +14,17 @@ import com.crm.retail.modules.iam.repository.PermissionRepository;
 import com.crm.retail.modules.iam.service.ActionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import com.crm.retail.modules.iam.dto.response.CountsResponse;
+import com.crm.retail.modules.iam.dto.request.ActionSearchRequest;
+import com.crm.retail.modules.iam.specification.ActionSpecification;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -82,6 +91,30 @@ public class ActionServiceImpl implements ActionService {
                 .map(actionMapper::toResponse)
                 .toList();
     }
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ActionResponse> searchActions(ActionSearchRequest request) {
+        Pageable pageable = PageRequest.of(
+                request.getPage() - 1,
+                request.getSize(),
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Specification<Action> spec = Specification.where(null);
+
+        if (StringUtils.hasText(request.getKeyword())) {
+            spec = spec.and(ActionSpecification.hasCode(request.getKeyword())
+                    .or(ActionSpecification.hasName(request.getKeyword())));
+        }
+
+        if (request.getIncludeDeleted() == null || !request.getIncludeDeleted()) {
+            spec = spec.and(ActionSpecification.isNotDeleted());
+        } else {
+            spec = spec.and(ActionSpecification.isDeleted());
+        }
+
+        return actionRepository.findAll(spec, pageable)
+                .map(actionMapper::toResponse);
+    }
 
     @Override
     @Transactional
@@ -139,5 +172,17 @@ public class ActionServiceImpl implements ActionService {
 
         action = actionRepository.save(action);
         return actionMapper.toResponse(action);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CountsResponse getActionCounts() {
+        long activeCount = actionRepository.countByDeletedAtIsNull();
+        long deletedCount = actionRepository.countByDeletedAtIsNotNull();
+        return CountsResponse.builder()
+                .total(activeCount + deletedCount)
+                .active(activeCount)
+                .deleted(deletedCount)
+                .build();
     }
 }

@@ -1,7 +1,7 @@
 package com.crm.retail.security.config;
 
 import com.crm.retail.filter.RateLimit;
-import com.crm.retail.security.filter.ActiveSessionFilter;
+import com.crm.retail.filter.ActiveSessionFilter;
 import com.crm.retail.security.filter.JwtAuthenticationFilter;
 import com.crm.retail.security.handler.JwtAccessDeniedHandler;
 import com.crm.retail.security.handler.JwtAuthenticationEntryPoint;

@@ -55,6 +55,12 @@ public class ResourceController {
         return ApiSuccessResponse.of(resourceService.getAllResources());
     }
 
+    @GetMapping("/counts")
+    @PreAuthorize("hasAnyAuthority('RESOURCE:READ', 'RESOURCE_READ')")
+    public ApiSuccessResponse<com.crm.retail.modules.iam.dto.response.CountsResponse> getResourceCounts() {
+        return ApiSuccessResponse.of(resourceService.getResourceCounts());
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('RESOURCE:DELETE')")

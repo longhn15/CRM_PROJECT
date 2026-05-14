@@ -34,6 +34,7 @@ export default function PermissionManagementPage() {
     size: pageSize,
     search: searchTerm,
   });
+
   const createMutation = useCreatePermission();
   const updateMutation = useUpdatePermission();
   const deleteMutation = useDeletePermission();
@@ -249,18 +250,17 @@ export default function PermissionManagementPage() {
                         {permission.description || '-'}
                       </td>
                       <td className="px-6 py-4 text-gray-600 text-sm">
-                        {permission.resource?.name || '-'}
+                        {permission.resourceName || '-'}
                       </td>
                       <td className="px-6 py-4 text-gray-600 text-sm">
-                        {permission.action?.name || '-'}
+                        {permission.actionName || '-'}
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
-                            permission.locked
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-green-100 text-green-800'
-                          }`}
+                          className={`inline-block flex justify-center items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium ${permission.locked
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-green-100 text-green-800'
+                            }`}
                         >
                           {permission.locked ? 'Khóa' : 'Hoạt động'}
                         </span>
@@ -328,11 +328,10 @@ export default function PermissionManagementPage() {
                   <button
                     key={page}
                     onClick={() => setCurrentPage(page)}
-                    className={`px-3 py-1 rounded ${
-                      currentPage === page
-                        ? 'bg-blue-600 text-white'
-                        : 'border border-gray-300 text-gray-700 hover:bg-gray-100'
-                    }`}
+                    className={`px-3 py-1 rounded ${currentPage === page
+                      ? 'bg-blue-600 text-white'
+                      : 'border border-gray-300 text-gray-700 hover:bg-gray-100'
+                      }`}
                   >
                     {page}
                   </button>
@@ -439,6 +438,7 @@ export default function PermissionManagementPage() {
           </div>
         </form>
       </Modal>
+
     </div>
   );
 }

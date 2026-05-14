@@ -13,4 +13,6 @@ public interface ModuleRepository extends JpaRepository<Module, String>, JpaSpec
     boolean existsByCode(String code);
     Optional<Module> findByCode(String code);
     List<Module> findAllByDeletedAtIsNull();
+    long countByDeletedAtIsNull();
+    long countByDeletedAtIsNotNull();
 }

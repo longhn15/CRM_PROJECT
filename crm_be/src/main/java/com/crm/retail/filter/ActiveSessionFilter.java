@@ -1,4 +1,4 @@
-package com.crm.retail.security.filter;
+package com.crm.retail.filter;
 
 import com.crm.retail.common.service.RedisService;
 import com.crm.retail.security.jwt.JwtProvider;

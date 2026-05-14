@@ -1,6 +1,6 @@
 import axiosInstance from './axiosInstance';
 import { ApiResponse } from '../types/api';
-import { AssignPermissionsRequest, AssignUserPermissionsRequest, AuditLogResponse, CreateRoleRequest, Permission, PermissionMatrix, Role, UpdateRoleRequest, UserPermissionsOverview } from '../types/iam';
+import { AssignPermissionsRequest, AssignUserPermissionsRequest, AuditLogResponse, CountsResponse, CreateRoleRequest, Permission, PermissionMatrix, Role, UpdateRoleRequest, UserPermissionsOverview } from '../types/iam';
 
 // Role APIs
 export const roleApi = {
@@ -172,6 +172,194 @@ export const userPermissionApi = {
   // Assign permissions to user
   assignPermissions: async (userId: string, data: AssignUserPermissionsRequest): Promise<ApiResponse<void>> => {
     const response = await axiosInstance.post(`/users/${userId}/permissions`, data);
+    return response.data;
+  }
+};
+
+// Module APIs
+export const moduleApi = {
+  // Get all modules with pagination/search
+  getAllModules: async (params?: { page?: number; size?: number; search?: string; includeDeleted?: boolean }): Promise<any> => {
+    try {
+      const searchParams: any = {
+        keyword: params?.search,
+        page: params?.page || 0,
+        size: params?.size || 10,
+        includeDeleted: params?.includeDeleted ?? false
+      };
+      const response = await axiosInstance.get('/modules/search', { params: searchParams });
+      console.log("module reponse", response);
+      return response.data;
+    } catch (err: any) {
+      if (err?.response?.status === 401) throw new Error('UNAUTHORIZED');
+      throw err;
+    }
+  },
+
+  // Get all modules (non-paginated)
+  getAllModulesList: async (): Promise<ApiResponse<any[]>> => {
+    const response = await axiosInstance.get('/modules');
+    return response.data;
+  },
+
+  // Get module by ID
+  getModuleById: async (id: string): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.get(`/modules/${id}`);
+    return response.data;
+  },
+
+  // Create module
+  createModule: async (data: any): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.post('/modules', data);
+    return response.data;
+  },
+
+  // Update module
+  updateModule: async (id: string, data: any): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.put(`/modules/${id}`, data);
+    return response.data;
+  },
+
+  // Delete module
+  deleteModule: async (id: string): Promise<ApiResponse<void>> => {
+    const response = await axiosInstance.delete(`/modules/${id}`);
+    return response.data;
+  },
+
+  // Restore module
+  restoreModule: async (id: string): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.post(`/modules/${id}/restore`);
+    return response.data;
+  },
+
+  // Get module counts
+  getModuleCounts: async (): Promise<ApiResponse<CountsResponse>> => {
+    const response = await axiosInstance.get('/modules/counts');
+    return response.data;
+  }
+};
+
+// Resource APIs
+export const resourceApi = {
+  // Get all resources with pagination/search
+  getAllResources: async (params?: { page?: number; size?: number; search?: string; moduleId?: string; includeDeleted?: boolean }): Promise<any> => {
+    try {
+      const searchParams: any = {
+        keyword: params?.search,
+        moduleId: params?.moduleId,
+        page: params?.page || 0,
+        size: params?.size || 10,
+        includeDeleted: params?.includeDeleted ?? false
+      };
+      const response = await axiosInstance.get('/resources/search', { params: searchParams });
+      return response.data;
+    } catch (err: any) {
+      if (err?.response?.status === 401) throw new Error('UNAUTHORIZED');
+      throw err;
+    }
+  },
+
+  // Get all resources (non-paginated)
+  getAllResourcesList: async (): Promise<ApiResponse<any[]>> => {
+    const response = await axiosInstance.get('/resources');
+    return response.data;
+  },
+
+  // Get resource by ID
+  getResourceById: async (id: string): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.get(`/resources/${id}`);
+    return response.data;
+  },
+
+  // Create resource
+  createResource: async (data: any): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.post('/resources', data);
+    return response.data;
+  },
+
+  // Update resource
+  updateResource: async (id: string, data: any): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.put(`/resources/${id}`, data);
+    return response.data;
+  },
+
+  // Delete resource
+  deleteResource: async (id: string): Promise<ApiResponse<void>> => {
+    const response = await axiosInstance.delete(`/resources/${id}`);
+    return response.data;
+  },
+
+  // Restore resource
+  restoreResource: async (id: string): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.post(`/resources/${id}/restore`);
+    return response.data;
+  },
+
+  // Get resource counts
+  getResourceCounts: async (): Promise<ApiResponse<CountsResponse>> => {
+    const response = await axiosInstance.get('/resources/counts');
+    return response.data;
+  }
+};
+
+// Action APIs
+export const actionApi = {
+  // Get all actions with pagination/search
+  getAllActions: async (params?: { page?: number; size?: number; search?: string; includeDeleted?: boolean }): Promise<any> => {
+    try {
+      const searchParams: any = {
+        keyword: params?.search,
+        page: params?.page || 0,
+        size: params?.size || 10,
+        includeDeleted: params?.includeDeleted ?? false
+      };
+      const response = await axiosInstance.get('/actions/search', { params: searchParams });
+      return response.data;
+    } catch (err: any) {
+      if (err?.response?.status === 401) throw new Error('UNAUTHORIZED');
+      throw err;
+    }
+  },
+
+  // Get all actions (non-paginated)
+  getAllActionsList: async (): Promise<ApiResponse<any[]>> => {
+    const response = await axiosInstance.get('/actions');
+    return response.data;
+  },
+
+  // Get action by ID
+  getActionById: async (id: string): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.get(`/actions/${id}`);
+    return response.data;
+  },
+
+  // Create action
+  createAction: async (data: any): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.post('/actions', data);
+    return response.data;
+  },
+
+  // Update action
+  updateAction: async (id: string, data: any): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.put(`/actions/${id}`, data);
+    return response.data;
+  },
+
+  // Delete action
+  deleteAction: async (id: string): Promise<ApiResponse<void>> => {
+    const response = await axiosInstance.delete(`/actions/${id}`);
+    return response.data;
+  },
+
+  // Restore action
+  restoreAction: async (id: string): Promise<ApiResponse<any>> => {
+    const response = await axiosInstance.post(`/actions/${id}/restore`);
+    return response.data;
+  },
+
+  // Get action counts
+  getActionCounts: async (): Promise<any> => {
+    const response = await axiosInstance.get('/actions/counts');
     return response.data;
   }
 };

@@ -22,11 +22,10 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
         {/* Content */}
         <main
-          className={`flex-1 overflow-auto transition-all duration-300 ${
-            sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
-          }`}
+          className={`flex-1 overflow-auto transition-all duration-300 ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'
+            }`}
         >
-          <div className="bg-gray-50 min-h-full">
+          <div className="bg-gray-50 min-h-full p-6">
             {children}
           </div>
         </main>

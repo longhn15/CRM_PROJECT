@@ -15,4 +15,6 @@ public interface ResourceRepository extends JpaRepository<Resource, String>, Jpa
     List<Resource> findAllByDeletedAtIsNull();
     List<Resource> findByModuleIdAndDeletedAtIsNull(String moduleId);
     boolean existsByModuleIdAndDeletedAtIsNull(String moduleId);
+    long countByDeletedAtIsNull();
+    long countByDeletedAtIsNotNull();
 }

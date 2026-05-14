@@ -69,6 +69,50 @@ export interface UserPermissionsOverview {
   effectiveCount: number;
 }
 
+export interface Module {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export interface Resource {
+  id: string;
+  moduleId: string;
+  moduleCode: string;
+  moduleName: string;
+  code: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export interface CreateModuleRequest {
+  code: string;
+  name: string;
+  description?: string;
+}
+
+export interface UpdateModuleRequest {
+  name: string;
+  description?: string;
+}
+
+export interface CreateResourceRequest {
+  moduleId: string;
+  code: string;
+  name: string;
+}
+
+export interface UpdateResourceRequest {
+  moduleId: string;
+  name: string;
+}
+
 export interface AssignUserPermissionsRequest {
   permissions: {
     permissionId: string;
@@ -105,4 +149,10 @@ export interface AuditLogResponse {
   description?: string;
   ipAddress?: string;
   timestamp: string;
+}
+
+export interface CountsResponse {
+  total: number;
+  active: number;
+  deleted: number;
 }
