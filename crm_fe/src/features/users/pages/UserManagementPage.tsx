@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useUsersList, useUserStatistics, useDepartments, useCreateUser, useUpdateUser, useDeleteUser, useRestoreUser } from '../../../hooks/useUser';
@@ -10,6 +11,7 @@ import Pagination from '../../../components/common/Pagination';
 export default function UserManagementPage() {
   type FormMode = 'create' | 'edit';
 
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [size] = useState(7);
   const [searchInput, setSearchInput] = useState('');
@@ -105,6 +107,15 @@ export default function UserManagementPage() {
   const handleOpenRestore = (user: User) => {
     setSelectedUser(user);
     setShowRestoreModal(true);
+  };
+
+  const handleOpenUserOverrides = (user: User) => {
+    navigate(`/iam/users/${user.id}/overrides`, {
+      state: {
+        returnTo: '/iam/users',
+        userName: user.fullName,
+      },
+    });
   };
 
   const validateForm = (data: typeof formData, mode: FormMode): Record<string, string> => {
@@ -379,6 +390,14 @@ export default function UserManagementPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <button
+                          className="p-1.5 transition-colors text-on-surface/30 hover:text-secondary-brand"
+                          onClick={() => handleOpenUserOverrides(user)}
+                          type="button"
+                          title="User overrides"
+                        >
+                          <span className="text-[18px] material-symbols-outlined">admin_panel_settings</span>
+                        </button>
                         <button
                           className="p-1.5 transition-colors text-on-surface/30 hover:text-primary-brand"
                           onClick={() => handleOpenEdit(user)}

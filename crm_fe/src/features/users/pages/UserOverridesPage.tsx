@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
+import Pagination from '../../../components/common/Pagination';
 import { useAssignUserPermissions, useUserPermissions } from '../../../hooks/useIAM';
 
 type UserOverridesLocationState = {
@@ -36,6 +37,8 @@ export default function UserOverrides() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [moduleFilter, setModuleFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(7);
   const [savedOverrides, setSavedOverrides] = useState<Record<string, OverrideType>>({});
   const [draftOverrides, setDraftOverrides] = useState<Record<string, OverrideType>>({});
 
@@ -59,7 +62,7 @@ export default function UserOverrides() {
       permissionName: permission.permissionName,
       resourceName: permission.resourceName,
       actionName: permission.actionName,
-      overrideType: permission.overrideType,
+      overrideType: permission.overrideType as OverrideType,
       reason: permission.reason,
       createdAt: permission.createdAt,
     }));
@@ -94,6 +97,15 @@ export default function UserOverrides() {
     });
   }, [moduleFilter, rows, searchTerm]);
 
+  const totalPages = useMemo(() => {
+    return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  }, [filteredRows.length, pageSize]);
+
+  const paginatedRows = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return filteredRows.slice(startIndex, startIndex + pageSize);
+  }, [currentPage, filteredRows, pageSize]);
+
   const dirty = useMemo(() => {
     const currentEntries = Object.entries(draftOverrides);
     if (currentEntries.length !== Object.keys(savedOverrides).length) {
@@ -113,6 +125,20 @@ export default function UserOverrides() {
       ...current,
       [permissionId]: overrideType,
     }));
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
+
+  const handleModuleChange = (value: string) => {
+    setModuleFilter(value);
+    setCurrentPage(1);
+  };
+
+  const handlePagination = (page: number) => {
+    setCurrentPage(page);
   };
 
   const handleSave = async () => {
@@ -165,29 +191,24 @@ export default function UserOverrides() {
   return (
     <div className="p-10 max-w-7xl mx-auto w-full animate-in fade-in duration-500 font-inter">
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
-        <div className="flex items-center gap-6">
-          <div className="w-20 h-20 rounded-2xl overflow-hidden shadow-lg border-2 border-white ring-4 ring-primary-brand/5 flex items-center justify-center bg-primary-brand/10 text-primary-brand font-black text-xl">
-            {userName.slice(0, 2).toUpperCase()}
+        <div>
+          <IamBreadcrumbs currentLabel="User Overrides" />
+          <h2 className="text-3xl font-black font-be-vietnam text-on-surface tracking-tight uppercase">{userName}</h2>
+          <div className="flex items-center gap-2 text-on-surface/40 text-xs font-bold uppercase tracking-widest mt-1">
+            <span className="bg-primary-brand/10 text-primary-brand px-2 py-0.5 rounded tracking-tighter">{overview?.effectiveCount ?? 0} effective permissions</span>
+            <span className="w-1 h-1 rounded-full bg-outline-variant"></span>
+            <span>ID: {userId}</span>
           </div>
-          <div>
-            <IamBreadcrumbs currentLabel="User Overrides" />
-            <h2 className="text-3xl font-black font-be-vietnam text-on-surface tracking-tight uppercase">{userName}</h2>
-            <div className="flex items-center gap-2 text-on-surface/40 text-xs font-bold uppercase tracking-widest mt-1">
-              <span className="bg-primary-brand/10 text-primary-brand px-2 py-0.5 rounded tracking-tighter">{overview?.effectiveCount ?? 0} effective permissions</span>
-              <span className="w-1 h-1 rounded-full bg-outline-variant"></span>
-              <span>ID: {userId}</span>
-            </div>
 
-            <div className="mt-4 relative w-64">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface/30 text-sm">person_search</span>
-              <input
-                className="w-full pl-10 pr-4 py-2 bg-white ghost-border border-outline-variant/10 rounded-lg text-xs font-bold focus:ring-2 focus:ring-primary-brand/10 transition-all font-be-vietnam uppercase tracking-widest"
-                placeholder="Search permission..."
-                type="text"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </div>
+          <div className="mt-4 relative w-64">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface/30 text-sm">person_search</span>
+            <input
+              className="w-full pl-10 pr-4 py-2 bg-white ghost-border border-outline-variant/10 rounded-lg text-xs font-bold focus:ring-2 focus:ring-primary-brand/10 transition-all font-be-vietnam uppercase tracking-widest"
+              placeholder="Search permission..."
+              type="text"
+              value={searchTerm}
+              onChange={(event) => handleSearchChange(event.target.value)}
+            />
           </div>
         </div>
 
@@ -197,7 +218,7 @@ export default function UserOverrides() {
             <select
               className="w-full appearance-none bg-white border border-outline-variant/10 rounded-lg px-4 py-2.5 text-sm font-bold text-on-surface focus:ring-2 focus:ring-primary-brand/10 transition-all cursor-pointer"
               value={moduleFilter}
-              onChange={(event) => setModuleFilter(event.target.value)}
+              onChange={(event) => handleModuleChange(event.target.value)}
             >
               {availableModules.map((module) => (
                 <option key={module} value={module}>
@@ -241,7 +262,7 @@ export default function UserOverrides() {
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/5">
-            {filteredRows.map((row) => {
+            {paginatedRows.map((row) => {
               const currentOverride = draftOverrides[row.permissionId] ?? 'INHERIT';
 
               return (
@@ -302,6 +323,16 @@ export default function UserOverrides() {
             })}
           </tbody>
         </table>
+
+        <div className="border-t border-outline-variant/10 bg-white">
+          <Pagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            totalPage={totalPages}
+            totalElements={filteredRows.length}
+            handlePagination={handlePagination}
+          />
+        </div>
 
         <div className="p-6 bg-surface-container-low/20 flex flex-col md:flex-row items-center justify-between gap-6 border-t border-outline-variant/10">
           <div className="text-[11px] text-on-surface/40 font-bold uppercase tracking-widest flex items-center gap-2 font-be-vietnam">
