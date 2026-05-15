@@ -9,6 +9,7 @@ import { AppLayout, AuthLayout } from '../layouts';
 import LoginPage from '../../pages/LoginPage';
 import SignUpPage from '../../pages/SignUpPage';
 import ForgotPasswordPage from '../../pages/ForgotPasswordPage';
+import FirstTimePasswordResetPage from '../../pages/FirstTimePasswordResetPage';
 
 // Feature pages (stubs)
 import DashboardPage from '../../features/dashboard/pages/DashboardPage';
@@ -150,6 +151,14 @@ export const routes = [
     element: (
       <AuthLayout>
         <LoginPage />
+      </AuthLayout>
+    ),
+  },
+  {
+    path: '/first-time-setup',
+    element: (
+      <AuthLayout>
+        <FirstTimePasswordResetPage />
       </AuthLayout>
     ),
   },

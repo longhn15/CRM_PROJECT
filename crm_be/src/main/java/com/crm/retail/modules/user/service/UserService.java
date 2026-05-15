@@ -17,7 +17,6 @@ public interface UserService {
     void resendSetupEmail(String userId);
     
     Page<UserResponse> searchUsers(UserSearchRequest request);
-    Page<UserResponse> searchUsers(int page, int size, String keyword, String status);
     UserStatisticsResponse getStatistics();
     UserResponse getUserById(String userId);
 

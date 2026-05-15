@@ -9,3 +9,5 @@ server:
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  frontend:
+    setup-password-url: ${FRONTEND_SETUP_PASSWORD_URL:http://localhost:3000/first-time-setup}

@@ -62,7 +62,7 @@ public class UserServiceImpl implements UserService {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
-    @Value("${app.frontend.setup-password-url:http://localhost:5173/setup-password}")
+    @Value("${app.frontend.setup-password-url:http://localhost:3000/first-time-setup}")
     private String setupPasswordUrl;
 
     @Override
@@ -125,7 +125,7 @@ public class UserServiceImpl implements UserService {
         String generatedEmployeeCode = generateEmployeeCode();
         StaffProfile profile = StaffProfile.builder()
                 .user(user)
-            .employeeCode(generatedEmployeeCode)
+                .employeeCode(generatedEmployeeCode)
                 .fullName(request.getFullName())
                 .phone(request.getPhone())
                 .dob(request.getDob())
@@ -206,25 +206,22 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public Page<UserResponse> searchUsers(UserSearchRequest request) {
-        return searchUsers(request.getPage(), request.getSize(), request.getKeyword(),
-                request.getStatus() != null ? request.getStatus().name() : null);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Page<UserResponse> searchUsers(int page, int size, String keyword, String status) {
         Specification<User> spec = Specification.where(null);
 
-        if (StringUtils.hasText(status)) {
-            spec = spec.and(UserSpecification.hasStatus(UserStatus.valueOf(status)));
+        if (request.getStatus() != null) {
+            spec = spec.and(UserSpecification.hasStatus(request.getStatus()));
         }
 
-        if (StringUtils.hasText(keyword)) {
-            List<String> fullTextIds = userRepository.findIdsByFullText(keyword);
+        if (StringUtils.hasText(request.getRoleId())) {
+            spec = spec.and(UserSpecification.hasRole(request.getRoleId()));
+        }
 
-            Specification<User> keywordSpec = UserSpecification.hasId(keyword)
-                    .or(UserSpecification.usernameLike(keyword))
-                    .or(UserSpecification.emailLike(keyword));
+        if (StringUtils.hasText(request.getKeyword())) {
+            List<String> fullTextIds = userRepository.findIdsByFullText(request.getKeyword());
+
+            Specification<User> keywordSpec = UserSpecification.hasId(request.getKeyword())
+                    .or(UserSpecification.usernameLike(request.getKeyword()))
+                    .or(UserSpecification.emailLike(request.getKeyword()));
 
             if (!fullTextIds.isEmpty()) {
                 keywordSpec = keywordSpec.or(UserSpecification.hasIdsIn(fullTextIds));
@@ -232,9 +229,15 @@ public class UserServiceImpl implements UserService {
             spec = spec.and(keywordSpec);
         }
 
+        if (request.getIncludeDeleted() == null || !request.getIncludeDeleted()) {
+            spec = spec.and(UserSpecification.isNotDeleted());
+        } else {
+            spec = spec.and(UserSpecification.isDeleted());
+        }
+
         Pageable pageable = PageRequest.of(
-                Math.max(page - 1, 0),
-                size,
+                Math.max(request.getPage() - 1, 0),
+                request.getSize(),
                 Sort.by(Sort.Direction.ASC, "createdAt"));
 
         return userRepository.findAll(spec, pageable).map(userMapper::toResponseWithRoles);
@@ -251,13 +254,13 @@ public class UserServiceImpl implements UserService {
                 .activeUsers(activeUsers)
                 .build();
     }
-    
+
     @Override
     @Transactional(readOnly = true)
     public UserResponse getUserById(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        
+
         // Eagerly load roles for the response
         return userMapper.toResponseWithRoles(user);
     }
@@ -328,7 +331,8 @@ public class UserServiceImpl implements UserService {
     }
 
     private String generateEmployeeCode() {
-        // Timestamp-based code avoids manual input and minimizes collision under concurrent creates.
+        // Timestamp-based code avoids manual input and minimizes collision under
+        // concurrent creates.
         String base = "EMP" + LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         String code = base;
         int suffix = 0;

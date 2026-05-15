@@ -7,6 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,16 +40,6 @@ public class UserController {
         return ResponseEntity.ok(ApiSuccessResponse.of(userService.getStatistics()));
     }
 
-    @GetMapping
-    @PreAuthorize("hasAuthority('USER:READ')")
-    public ResponseEntity<ApiSuccessResponse<Page<UserResponse>>> getUsers(
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "7") int size,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(ApiSuccessResponse.of(userService.searchUsers(page, size, keyword, status)));
-    }
-
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('USER:READ')")
     public ApiSuccessResponse<UserResponse> getUserById(@PathVariable String id) {
@@ -78,7 +69,8 @@ public class UserController {
             @PathVariable String id,
             @Valid @RequestBody UpdateUserRequest request) {
         UserResponse response = userService.updateUser(id, request);
-        return ResponseEntity.ok(ApiSuccessResponse.of(response, HttpStatus.OK, "Cập nhật thông tin người dùng thành công"));
+        return ResponseEntity
+                .ok(ApiSuccessResponse.of(response, HttpStatus.OK, "Cập nhật thông tin người dùng thành công"));
     }
 
     @PostMapping("/{userId}/resend-setup-email")
@@ -91,7 +83,7 @@ public class UserController {
 
     @GetMapping("/search")
     @PreAuthorize("hasAuthority('USER:READ')")
-    public ApiSuccessResponse<Page<UserResponse>> searchUsers(UserSearchRequest request) {
+    public ApiSuccessResponse<Page<UserResponse>> searchUsers(@ModelAttribute UserSearchRequest request) {
         return ApiSuccessResponse.of(userService.searchUsers(request));
     }
 

@@ -127,3 +127,11 @@ export const useResendSetupEmail = () => {
     },
   });
 };
+export const useUserSearch = (params: { keyword?: string; status?: string; roleId?: string; page?: number; size?: number; includeDeleted?: boolean }) => {
+  return useQuery({
+    queryKey: queryKeys.usersList(params),
+    queryFn: () => userApi.searchUsers(params),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
+  });
+};

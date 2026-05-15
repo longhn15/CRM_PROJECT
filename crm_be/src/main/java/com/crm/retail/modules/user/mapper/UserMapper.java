@@ -49,11 +49,16 @@ public interface UserMapper {
             }
         }
 
+        String status = user.getStatus() != null ? user.getStatus().name() : null;
+        if (user.getDeletedAt() != null) {
+            status = "DELETED";
+        }
+
         return UserResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
-                .status(user.getStatus() != null ? user.getStatus().name() : null)
+                .status(status)
                 .fullName(fullName != null ? fullName : user.getUsername())
                 .employeeCode(employeeCode)
                 .phone(phone)
@@ -64,25 +69,23 @@ public interface UserMapper {
                 .updatedAt(user.getUpdatedAt())
                 .build();
     }
-    
+
     default UserResponse toResponseWithRoles(User user) {
         UserResponse response = toResponse(user);
 
         if (user != null && user.getUserRoles() != null && response != null) {
             response.setRoleIds(
-                user.getUserRoles().stream()
-                    .map(ur -> ur.getRole() != null ? ur.getRole().getId() : null)
-                    .filter(java.util.Objects::nonNull)
-                    .toList()
-            );
+                    user.getUserRoles().stream()
+                            .map(ur -> ur.getRole() != null ? ur.getRole().getId() : null)
+                            .filter(java.util.Objects::nonNull)
+                            .toList());
             response.setRoleNames(
-                user.getUserRoles().stream()
-                    .map(ur -> ur.getRole() != null ? ur.getRole().getName() : null)
-                    .filter(java.util.Objects::nonNull)
-                    .toList()
-            );
+                    user.getUserRoles().stream()
+                            .map(ur -> ur.getRole() != null ? ur.getRole().getName() : null)
+                            .filter(java.util.Objects::nonNull)
+                            .toList());
         }
-        
+
         return response;
     }
 }

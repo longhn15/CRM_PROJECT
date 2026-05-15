@@ -45,4 +45,7 @@ export const userApi = {
   resendSetupEmail: (userId: string) => {
     return axiosInstance.post<any>(`${API_URL}/${userId}/resend-setup-email`).then(res => res.data.data);
   },
+  searchUsers: (params: { keyword?: string; status?: string; roleId?: string; page?: number; size?: number; includeDeleted?: boolean }) => {
+    return axiosInstance.get<any>(`${API_URL}/search`, { params }).then(res => res.data.data);
+  },
 };

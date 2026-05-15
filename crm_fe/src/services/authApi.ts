@@ -28,6 +28,11 @@ export interface ForgotPasswordResponse {
   flow: string;
 }
 
+export interface SetupPasswordRequest {
+  newPassword: string;
+  confirmPassword: string;
+}
+
 const authApi = {
   /**
    * Login user
@@ -81,6 +86,23 @@ const authApi = {
         password,
         confirmPassword,
       } as ResetPasswordRequest
+    );
+  },
+
+  /**
+   * First-time setup password
+   */
+  setupPassword: async (
+    token: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<void> => {
+    await axiosInstance.post(
+      `/auth/setup-password?token=${token}`,
+      {
+        newPassword,
+        confirmPassword,
+      } as SetupPasswordRequest
     );
   },
 };

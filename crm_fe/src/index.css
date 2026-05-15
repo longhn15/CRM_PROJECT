@@ -13,9 +13,12 @@
   --color-on-surface: #0b1c30;
   --color-outline-variant: #c3c6d7;
   --color-tertiary-container: #007f36;
+  --color-success-brand: #007f36;
   --color-on-tertiary-fixed: #002109;
   --color-error-brand: #ba1a1a;
   --color-error-container: #ffdad6;
+  --color-warning-brand: #ca8a04;
+  --color-info-brand: #004ac6;
 }
 
 @layer base {

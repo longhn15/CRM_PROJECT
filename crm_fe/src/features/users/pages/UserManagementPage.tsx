@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
-import { useUsersList, useUserStatistics, useDepartments, useCreateUser, useUpdateUser, useDeleteUser, useRestoreUser } from '../../../hooks/useUser';
+import { useUserSearch, useUserStatistics, useDepartments, useCreateUser, useUpdateUser, useDeleteUser, useRestoreUser, useResendSetupEmail } from '../../../hooks/useUser';
 import { useRolesList } from '../../../hooks/useIAM';
 import { DepartmentOption, User, CreateUserRequest, UpdateUserRequest, UserListResponse } from '../../../types/user';
 import SearchInput from '../../../components/common/SearchInput';
 import Pagination from '../../../components/common/Pagination';
+import ActionMenu, { MenuAction } from '../../../components/common/ActionMenu';
+import { Edit, Trash2, RotateCcw, Mail, ShieldCheck } from 'lucide-react';
 
 export default function UserManagementPage() {
   type FormMode = 'create' | 'edit';
@@ -17,9 +19,18 @@ export default function UserManagementPage() {
   const [size] = useState(7);
   const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
   const [appliedSearchTerm, setAppliedSearchTerm] = useState(searchParams.get('search') || '');
+  const [showDeleted, setShowDeleted] = useState(searchParams.get('deleted') === 'true');
   const [statusFilter, setStatusFilter] = useState<string>(searchParams.get('status') || '');
+  const [roleFilter, setRoleFilter] = useState<string>(searchParams.get('roleId') || '');
 
-  const { data: usersData, isLoading, isFetching } = useUsersList(page, size, appliedSearchTerm, statusFilter) as {
+  const { data: usersData, isLoading, isFetching } = useUserSearch({
+    page,
+    size,
+    keyword: appliedSearchTerm,
+    status: statusFilter || undefined,
+    roleId: roleFilter || undefined,
+    includeDeleted: showDeleted,
+  }) as {
     data?: UserListResponse;
     isLoading: boolean;
     isFetching: boolean;
@@ -31,6 +42,7 @@ export default function UserManagementPage() {
   const updateUserMutation = useUpdateUser();
   const deleteUserMutation = useDeleteUser();
   const restoreUserMutation = useRestoreUser();
+  const resendEmailMutation = useResendSetupEmail();
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -54,8 +66,9 @@ export default function UserManagementPage() {
 
   const users = (usersData?.content ?? []) as User[];
   const totalPages = usersData?.totalPages ?? 0;
-  const totalElements = statisticsData?.totalUsers ?? 0;
+  const totalGlobalUsers = statisticsData?.totalUsers ?? 0;
   const activeUserCount = statisticsData?.activeUsers ?? 0;
+  const totalFilteredUsers = usersData?.totalElements ?? 0;
 
   const handleSearchSubmit = () => {
     setAppliedSearchTerm(searchInput.trim());
@@ -81,9 +94,11 @@ export default function UserManagementPage() {
     const params: any = {};
     if (page > 1) params.page = String(page);
     if (appliedSearchTerm) params.search = appliedSearchTerm;
-    if (statusFilter) params.status = statusFilter;
+    if (statusFilter && !showDeleted) params.status = statusFilter;
+    if (roleFilter) params.roleId = roleFilter;
+    if (showDeleted) params.deleted = 'true';
     setSearchParams(params, { replace: true });
-  }, [page, appliedSearchTerm, statusFilter, setSearchParams]);
+  }, [page, appliedSearchTerm, statusFilter, showDeleted, setSearchParams]);
 
   const handleOpenCreate = () => {
     setFormMode('create');
@@ -286,6 +301,30 @@ export default function UserManagementPage() {
     setShowRestoreModal(false);
   };
 
+  const handleResendEmail = async (user: User) => {
+    await resendEmailMutation.mutateAsync(user.id);
+  };
+
+  const handleReset = () => {
+    setSearchInput('');
+    setAppliedSearchTerm('');
+    setStatusFilter('');
+    setRoleFilter('');
+    setShowDeleted(false);
+    setPage(1);
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'ACTIVE': return 'Hoạt động';
+      case 'PENDING_VERIFICATION': return 'Chờ xác nhận';
+      case 'DISABLED': return 'Vô hiệu hóa';
+      case 'LOCKED': return 'Tạm khóa';
+      case 'DELETED': return 'Đã xóa';
+      default: return status;
+    }
+  };
+
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'ACTIVE':
@@ -295,6 +334,8 @@ export default function UserManagementPage() {
       case 'DISABLED':
         return 'bg-on-surface/5 text-on-surface/40';
       case 'LOCKED':
+        return 'bg-error-brand/10 text-error-brand';
+      case 'DELETED':
         return 'bg-error-brand/10 text-error-brand';
       default:
         return 'bg-on-surface/5 text-on-surface/40';
@@ -312,80 +353,147 @@ export default function UserManagementPage() {
   }
 
   return (
-    <div>
-      <IamBreadcrumbs currentLabel="User Management" />
+    <>
+      <div>
+        <IamBreadcrumbs currentLabel="User Management" />
 
-      <div className="space-y-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-on-surface font-headline">Quản lý người dùng</h1>
-            <p className="mt-1 text-sm text-on-surface/60 font-body">Quản lý tài khoản nhân viên, phân công vai trò và quyền hạn.</p>
-          </div>
-
-          <button
-            className="flex items-center gap-2 px-6 py-3 font-bold text-white transition-all rounded-xl bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95"
-            onClick={handleOpenCreate}
-            type="button"
-          >
-            <span className="material-symbols-outlined whitespace-nowrap">add</span>
-            Tạo người dùng
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 font-inter">
-          <div className="bg-white p-6 rounded-2xl shadow-sm ghost-border border-outline-variant/10">
-            <div className="flex items-center justify-between mb-4">
-              <span className="p-2 rounded-lg text-primary-brand bg-primary-brand/10">
-                <span className="material-symbols-outlined fill">people</span>
-              </span>
-              <span className="px-2 py-1 text-xs font-bold rounded-full text-tertiary-container bg-tertiary-container/10">ACTIVE</span>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 mb-8 md:grid-cols-[1fr_auto] items-end md:items-center">
+            <div className="space-y-1">
+              <h1 className="text-3xl font-bold tracking-tight text-on-surface font-display">Người dùng hệ thống</h1>
+              <p className="mt-1 text-sm text-on-surface/60 font-body">Quản lý tài khoản nhân viên, phân công vai trò và quyền hạn.</p>
             </div>
-            <div className="text-2xl font-black text-on-surface font-headline">{activeUserCount}</div>
-            <div className="mt-1 text-xs font-bold tracking-widest uppercase text-on-surface/40">Người dùng đang hoạt động</div>
-          </div>
 
-          <div className="bg-white p-6 rounded-2xl shadow-sm ghost-border border-outline-variant/10">
-            <div className="flex items-center justify-between mb-4">
-              <span className="p-2 rounded-lg text-tertiary-container bg-tertiary-container/10">
-                <span className="material-symbols-outlined fill">group</span>
-              </span>
-            </div>
-            <div className="text-2xl font-black text-on-surface font-headline">{totalElements}</div>
-            <div className="mt-1 text-xs font-bold tracking-widest uppercase text-on-surface/40">Tổng số người dùng</div>
-          </div>
-        </div>
-
-        <div className="overflow-hidden bg-white shadow-sm rounded-2xl ghost-border border-outline-variant/10 font-inter">
-          <div className="flex items-center justify-between gap-4 p-6 border-b bg-surface-container-low/30 border-outline-variant/10">
-            <div className="flex items-center gap-4 flex-1">
-              <SearchInput
-                placeholder="Tìm kiếm người dùng..."
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-              />
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
               <button
-                className="px-4 py-2 font-bold text-white rounded-lg bg-primary-brand hover:opacity-90"
-                onClick={handleSearchSubmit}
+                onClick={() => {
+                  const nextShowDeleted = !showDeleted;
+                  setShowDeleted(nextShowDeleted);
+                  setStatusFilter('');
+                  setPage(1);
+                }}
+                className={`p-2 rounded-xl border transition-all flex items-center justify-center gap-2 ${showDeleted
+                  ? 'bg-error-brand/10 border-error-brand/20 text-error-brand hover:bg-error-brand/20'
+                  : 'bg-white border-outline-variant/10 text-on-surface/60 hover:bg-surface-container-low'
+                  }`}
+                title={showDeleted ? 'Xem danh sách hoạt động' : 'Xem thùng rác'}
+              >
+                <span className="material-symbols-outlined">{showDeleted ? 'list' : 'delete'}</span>
+                {showDeleted && <span className="text-sm font-bold">Đang xem thùng rác</span>}
+              </button>
+              <button
+                className="flex items-center justify-center gap-2 px-6 py-3 font-bold text-white transition-all rounded-xl bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95"
+                onClick={handleOpenCreate}
                 type="button"
               >
-                <span className="material-symbols-outlined">search</span>
+                <span className="material-symbols-outlined whitespace-nowrap">add</span>
+                Tạo người dùng
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 font-inter">
+            <div className="p-6 bg-white border rounded-2xl border-outline-variant/10 shadow-sm">
+              <div className="flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-primary-brand/10 text-primary-brand">
+                  <span className="material-symbols-outlined">group</span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-on-surface/60">Tổng nhân viên</p>
+                  <h3 className="text-2xl font-bold text-on-surface">{totalGlobalUsers}</h3>
+                </div>
+              </div>
+            </div>
+            <div className="p-6 bg-white border rounded-2xl border-outline-variant/10 shadow-sm">
+              <div className="flex items-center gap-4">
+                <div className="p-3 rounded-xl bg-success-brand/10 text-success-brand">
+                  <span className="material-symbols-outlined">person_check</span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-on-surface/60">Đang hoạt động</p>
+                  <h3 className="text-2xl font-bold text-on-surface">{activeUserCount}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-[32px] border border-outline-variant/10 shadow-[0px_20px_50px_rgba(0,0,0,0.04)] mb-8 space-y-5 transition-all duration-500">
+            {/* Row 1: Primary Search & Actions */}
+            <div className="flex flex-col md:flex-row gap-4 items-center">
+              <div className="flex-1 w-full group relative">
+                <SearchInput
+                  placeholder="Tìm kiếm nhân viên theo tên, email, số điện thoại..."
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
+                  className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low/40 border border-transparent rounded-2xl focus:outline-none focus:bg-white focus:border-primary-brand/30 focus:ring-4 focus:ring-primary-brand/5 transition-all duration-300 text-sm font-medium placeholder:text-on-surface/30"
+                />
+              </div>
+              <button
+                onClick={handleReset}
+                className="w-full md:w-auto px-6 py-3.5 flex items-center justify-center gap-2 rounded-2xl bg-surface-container-low text-on-surface/60 hover:bg-primary-brand/10 hover:text-primary-brand transition-all duration-300 group shadow-sm active:scale-95 font-bold text-sm"
+                title="Đặt lại bộ lọc"
+              >
+                <span className="material-symbols-outlined text-[20px] transition-transform duration-500 group-hover:rotate-180">restart_alt</span>
+                <span>Làm mới bộ lọc</span>
               </button>
             </div>
 
-            <select
-              className="px-3 py-2 border rounded-lg border-outline-variant/10"
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              value={statusFilter}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang hoạt động</option>
-              <option value="PENDING_VERIFICATION">Chờ xác minh</option>
-              <option value="DISABLED">Bị vô hiệu hóa</option>
-              <option value="LOCKED">Bị khóa</option>
-            </select>
+            {/* Divider */}
+            <div className="h-px bg-outline-variant/5 w-full" />
+
+            {/* Row 2: Secondary Filters */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Status Filter */}
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-on-surface/30 group-focus-within:text-primary-brand transition-colors duration-300">
+                  <span className="material-symbols-outlined text-[20px]">filter_list</span>
+                </div>
+                <select
+                  className={`w-full pl-11 pr-4 py-3 bg-surface-container-low/40 border border-transparent rounded-xl focus:outline-none focus:bg-white focus:border-primary-brand/30 focus:ring-4 focus:ring-primary-brand/5 transition-all duration-300 text-sm font-bold appearance-none ${showDeleted ? 'text-on-surface/20 pointer-events-none' : 'text-on-surface/70 cursor-pointer hover:bg-surface-container-low/60'}`}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  value={statusFilter}
+                  disabled={showDeleted}
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="ACTIVE">Hoạt động</option>
+                  <option value="PENDING_VERIFICATION">Chờ xác minh</option>
+                  <option value="DISABLED">Vô hiệu hóa</option>
+                  <option value="LOCKED">Bị khóa</option>
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface/20">
+                  <span className="material-symbols-outlined text-[18px]">expand_more</span>
+                </div>
+              </div>
+
+              {/* Role Filter */}
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-on-surface/30 group-focus-within:text-primary-brand transition-colors duration-300">
+                  <span className="material-symbols-outlined text-[20px]">badge</span>
+                </div>
+                <select
+                  className="w-full pl-11 pr-4 py-3 bg-surface-container-low/40 border border-transparent rounded-xl focus:outline-none focus:bg-white focus:border-primary-brand/30 focus:ring-4 focus:ring-primary-brand/5 transition-all duration-300 text-sm font-bold text-on-surface/70 cursor-pointer hover:bg-surface-container-low/60 appearance-none"
+                  onChange={(e) => {
+                    setRoleFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  value={roleFilter}
+                >
+                  <option value="">Tất cả vai trò</option>
+                  {rolesData?.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface/20">
+                  <span className="material-symbols-outlined text-[18px]">expand_more</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           {isFetching ? (
@@ -394,7 +502,7 @@ export default function UserManagementPage() {
             </div>
           ) : null}
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto pb-4">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-surface-container-low/50">
@@ -414,80 +522,80 @@ export default function UserManagementPage() {
                         <div className="w-8 h-8 rounded-full bg-primary-brand/10 flex items-center justify-center text-sm font-bold text-primary-brand">
                           {user.fullName.charAt(0).toUpperCase()}
                         </div>
-                        <span className="text-sm font-bold text-on-surface">{user.fullName}</span>
+                        <span className="text-sm font-bold text-on-surface whitespace-nowrap">{user.fullName}</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-on-surface/70">{user.email}</td>
-                    <td className="px-6 py-4 text-sm text-on-surface/70">{user.username}</td>
                     <td className="px-6 py-4 text-sm text-on-surface/70">
-                      {user.roleNames.join(', ') || 'Không có vai trò'}
+                      <div className="whitespace-nowrap" title={user.email}>{user.email}</div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-on-surface/70 whitespace-nowrap">{user.username}</td>
+                    <td className="px-6 py-4 text-sm text-on-surface/70">
+                      <div className="flex flex-wrap gap-1">
+                        {user.roleNames.length > 0 ? (
+                          user.roleNames.map((role, idx) => (
+                            <span key={idx} className="whitespace-nowrap px-2 py-0.5 bg-surface-container-low rounded text-[10px] font-medium">
+                              {role}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-on-surface/40 italic text-xs">Chưa phân vai trò</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(user.status)}`}>
-                        {user.status}
+                      <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(user.status)}`}>
+                        {getStatusLabel(user.status)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="relative" data-menuid={user.id}>
-                          <button
-                            className="p-1.5 rounded hover:bg-surface-container-low"
-                            onClick={() => setOpenMenuUserId((cur) => (cur === user.id ? null : user.id))}
-                            type="button"
-                            aria-expanded={openMenuUserId === user.id}
-                          >
-                            <span className="material-symbols-outlined">more_vert</span>
-                          </button>
+                      <ActionMenu 
+                        data={user}
+                        actions={(() => {
+                          if (user.status === 'DELETED') {
+                            return [
+                              {
+                                label: 'Khôi phục tài khoản',
+                                icon: <RotateCcw className="w-4 h-4" />,
+                                onClick: (u) => handleOpenRestore(u),
+                                color: 'success',
+                              },
+                            ];
+                          }
 
-                          {openMenuUserId === user.id ? (
-                            <div className="absolute right-0 mt-2 w-44 bg-white rounded shadow-lg ring-1 ring-black/5 z-50">
-                              <button
-                                className="w-full text-left px-4 py-2 hover:bg-surface-container-low"
-                                onClick={() => {
-                                  setOpenMenuUserId(null);
-                                  handleOpenUserOverrides(user);
-                                }}
-                                type="button"
-                              >
-                                User Overrides
-                              </button>
-                              <button
-                                className="w-full text-left px-4 py-2 hover:bg-surface-container-low"
-                                onClick={() => {
-                                  setOpenMenuUserId(null);
-                                  handleOpenEdit(user);
-                                }}
-                                type="button"
-                              >
-                                Edit
-                              </button>
-                              {user.status === 'DELETED' ? (
-                                <button
-                                  className="w-full text-left px-4 py-2 hover:bg-surface-container-low"
-                                  onClick={() => {
-                                    setOpenMenuUserId(null);
-                                    handleOpenRestore(user);
-                                  }}
-                                  type="button"
-                                >
-                                  Restore
-                                </button>
-                              ) : (
-                                <button
-                                  className="w-full text-left px-4 py-2 text-red-600 hover:bg-surface-container-low"
-                                  onClick={() => {
-                                    setOpenMenuUserId(null);
-                                    handleOpenDelete(user);
-                                  }}
-                                  type="button"
-                                >
-                                  Delete
-                                </button>
-                              )}
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
+                          const actions: MenuAction[] = [
+                            {
+                              label: 'Chỉnh sửa thông tin',
+                              icon: <Edit className="w-4 h-4" />,
+                              onClick: (u) => handleOpenEdit(u),
+                              color: 'info',
+                            },
+                            {
+                              label: 'Phân quyền nâng cao',
+                              icon: <ShieldCheck className="w-4 h-4" />,
+                              onClick: (u) => navigate(`/iam/users/${u.id}/overrides`),
+                              color: 'default',
+                            },
+                          ];
+
+                          if (user.status === 'PENDING_VERIFICATION') {
+                            actions.push({
+                              label: 'Gửi lại email kích hoạt',
+                              icon: <Mail className="w-4 h-4" />,
+                              onClick: (u) => handleResendEmail(u),
+                              color: 'warning',
+                            });
+                          }
+
+                          actions.push({
+                            label: 'Xóa tài khoản',
+                            icon: <Trash2 className="w-4 h-4" />,
+                            onClick: (u) => handleOpenDelete(u),
+                            color: 'error',
+                          });
+
+                          return actions;
+                        })()}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -495,15 +603,12 @@ export default function UserManagementPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
-            <span className="text-[11px] font-bold tracking-wide uppercase text-on-surface/40">
-              Hiển thị {(page - 1) * size + 1} - {Math.min(page * size, totalElements)} trên tổng số {totalElements}
-            </span>
+          <div className="p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
             <Pagination
               currentPage={page}
               pageSize={size}
               totalPage={totalPages}
-              totalElements={totalElements}
+              totalElements={totalFilteredUsers}
               handlePagination={setPage}
             />
           </div>
@@ -660,25 +765,26 @@ export default function UserManagementPage() {
         footer={
           <div className="flex items-center justify-end gap-3">
             <button
-              className="px-4 py-2 text-sm font-bold rounded-lg text-on-surface/60 hover:bg-surface-container-low"
+              className="px-4 py-2 text-sm font-bold rounded-lg text-on-surface/60 hover:bg-surface-container-low transition-colors"
               onClick={() => setShowDeleteModal(false)}
               type="button"
             >
               Hủy
             </button>
             <button
-              className="px-4 py-2 text-sm font-bold text-white rounded-lg bg-error-brand disabled:opacity-60"
+              className="px-6 py-2 text-sm font-bold text-white rounded-lg bg-error-brand shadow-lg shadow-error-brand/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
               disabled={deleteUserMutation.isPending}
               onClick={handleDeleteUser}
               type="button"
             >
-              {deleteUserMutation.isPending ? 'Đang xóa...' : 'Xóa'}
+              {deleteUserMutation.isPending ? 'Đang xóa...' : 'Xóa người dùng'}
             </button>
           </div>
         }
       >
-        <p className="text-sm text-on-surface/70">
-          Bạn có chắc muốn xóa người dùng <span className="font-bold">{selectedUser?.fullName}</span> không?
+        <p className="text-sm text-on-surface/70 py-2">
+          Bạn có chắc muốn xóa người dùng <span className="font-bold text-on-surface">{selectedUser?.fullName}</span>? 
+          Tài khoản này sẽ được chuyển vào thùng rác.
         </p>
       </Modal>
 
@@ -690,27 +796,28 @@ export default function UserManagementPage() {
         footer={
           <div className="flex items-center justify-end gap-3">
             <button
-              className="px-4 py-2 text-sm font-bold rounded-lg text-on-surface/60 hover:bg-surface-container-low"
+              className="px-4 py-2 text-sm font-bold rounded-lg text-on-surface/60 hover:bg-surface-container-low transition-colors"
               onClick={() => setShowRestoreModal(false)}
               type="button"
             >
               Hủy
             </button>
             <button
-              className="px-4 py-2 text-sm font-bold text-white rounded-lg bg-secondary-brand disabled:opacity-60"
+              className="px-6 py-2 text-sm font-bold text-white rounded-lg bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
               disabled={restoreUserMutation.isPending}
               onClick={handleRestoreUser}
               type="button"
             >
-              {restoreUserMutation.isPending ? 'Đang khôi phục...' : 'Khôi phục'}
+              {restoreUserMutation.isPending ? 'Đang khôi phục...' : 'Khôi phục tài khoản'}
             </button>
           </div>
         }
       >
-        <p className="text-sm text-on-surface/70">
-          Bạn có chắc muốn khôi phục người dùng <span className="font-bold">{selectedUser?.fullName}</span> không?
+        <p className="text-sm text-on-surface/70 py-2">
+          Bạn có chắc chắn muốn khôi phục người dùng <span className="font-bold text-on-surface">{selectedUser?.fullName}</span>? 
+          Tài khoản này sẽ có thể hoạt động lại bình thường.
         </p>
       </Modal>
-    </div>
+    </>
   );
 }
