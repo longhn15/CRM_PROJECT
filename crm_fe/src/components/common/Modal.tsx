@@ -59,7 +59,7 @@ const Modal: React.FC<ModalProps> = ({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className={`bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]}`}
+              className={`bg-white rounded-lg shadow-xl w-full max-h-[calc(100vh-2rem)] overflow-hidden flex flex-col ${sizeClasses[size]}`}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
@@ -75,7 +75,7 @@ const Modal: React.FC<ModalProps> = ({
               </div>
 
               {/* Body */}
-              <div className="px-6 py-4">{children}</div>
+              <div className="px-6 py-4 overflow-y-auto flex-1">{children}</div>
 
               {/* Footer */}
               {footer && (

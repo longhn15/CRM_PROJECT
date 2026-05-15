@@ -22,6 +22,7 @@ import SettingsPage from '../../features/settings/pages/SettingsPage';
 import StaffPage from '../../features/staff/pages/StaffPage';
 
 // IAM pages
+import UserManagementPage from '../../features/users/pages/UserManagementPage';
 import CreateRole from '../../features/roles/pages/CreateRolePage';
 import PermissionMatrix from '../../features/roles/pages/PermissionMatrixPage';
 import PermissionManagement from '../../features/roles/pages/PermissionManagementPage';
@@ -29,7 +30,7 @@ import RoleManagement from '../../features/roles/pages/RoleManagementPage';
 import ModuleManagement from '../../features/roles/pages/ModuleManagementPage';
 import ResourceManagement from '../../features/roles/pages/ResourceManagementPage';
 import ActionManagement from '../../features/roles/pages/ActionManagementPage';
-import UserOverrides from '../../features/roles/pages/UserOverridesPage';
+import UserOverrides from '../../features/users/pages/UserOverridesPage';
 
 import ProtectedRoute from './ProtectedRoute';
 
@@ -82,6 +83,18 @@ export const routes = [
       </ProtectedRoute>
     ),
   },
+    {
+      path: '/iam/users',
+      element: (
+        <ProtectedRoute>
+          <AppLayout>
+            <Suspense fallback={<Spinner fullScreen />}>
+              <UserManagementPage />
+            </Suspense>
+          </AppLayout>
+        </ProtectedRoute>
+      ),
+    },
   {
     path: '/iam/modules',
     element: (

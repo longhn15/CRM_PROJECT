@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -19,6 +20,19 @@ public class UserResponse {
     String username;
     String email;
     String status;
+    
+    // From StaffProfile
+    String fullName;
+    String employeeCode;
+    String phone;
+    String departmentId;
+    String departmentName;
+    String position;
+    
+    // From UserRoles
+    List<String> roleIds;
+    List<String> roleNames;
+    
     LocalDateTime createdAt;
     LocalDateTime updatedAt;
 }

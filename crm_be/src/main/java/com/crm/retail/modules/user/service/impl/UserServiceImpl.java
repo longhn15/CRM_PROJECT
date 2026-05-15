@@ -1,31 +1,12 @@
 package com.crm.retail.modules.user.service.impl;
 
-import com.crm.retail.modules.user.constant.UserStatus;
-import com.crm.retail.common.exception.AppException;
-import com.crm.retail.common.exception.ErrorCode;
-import com.crm.retail.common.exception.ValidationException;
-import com.crm.retail.common.service.EmailService;
-import com.crm.retail.common.util.SecurityUtils;
-import com.crm.retail.common.util.StringUtil;
-import com.crm.retail.modules.auth.service.AuthService;
-import com.crm.retail.modules.iam.dto.request.AssignRolesRequest;
-import com.crm.retail.modules.iam.service.UserRoleService;
-import com.crm.retail.modules.user.constant.StaffStatus;
-import com.crm.retail.modules.user.dto.request.AdminCreateUserRequest;
-import com.crm.retail.modules.user.dto.request.UpdateUserRequest;
-import com.crm.retail.modules.user.dto.request.UserSearchRequest;
-import com.crm.retail.modules.user.dto.response.UserResponse;
-import com.crm.retail.modules.user.entity.Department;
-import com.crm.retail.modules.user.entity.StaffProfile;
-import com.crm.retail.modules.user.entity.User;
-import com.crm.retail.modules.user.mapper.UserMapper;
-import com.crm.retail.modules.user.repository.DepartmentRepository;
-import com.crm.retail.modules.user.repository.StaffProfileRepository;
-import com.crm.retail.modules.user.repository.UserRepository;
-import com.crm.retail.modules.user.service.UserService;
-import com.crm.retail.modules.user.specification.UserSpecification;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,11 +17,34 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import com.crm.retail.common.exception.AppException;
+import com.crm.retail.common.exception.ErrorCode;
+import com.crm.retail.common.exception.ValidationException;
+import com.crm.retail.common.service.EmailService;
+import com.crm.retail.common.util.SecurityUtils;
+import com.crm.retail.common.util.StringUtil;
+import com.crm.retail.modules.auth.service.AuthService;
+import com.crm.retail.modules.iam.dto.request.AssignRolesRequest;
+import com.crm.retail.modules.iam.service.UserRoleService;
+import com.crm.retail.modules.user.constant.StaffStatus;
+import com.crm.retail.modules.user.constant.UserStatus;
+import com.crm.retail.modules.user.dto.request.AdminCreateUserRequest;
+import com.crm.retail.modules.user.dto.request.UpdateUserRequest;
+import com.crm.retail.modules.user.dto.request.UserSearchRequest;
+import com.crm.retail.modules.user.dto.response.UserResponse;
+import com.crm.retail.modules.user.dto.response.UserStatisticsResponse;
+import com.crm.retail.modules.user.entity.Department;
+import com.crm.retail.modules.user.entity.StaffProfile;
+import com.crm.retail.modules.user.entity.User;
+import com.crm.retail.modules.user.mapper.UserMapper;
+import com.crm.retail.modules.user.repository.DepartmentRepository;
+import com.crm.retail.modules.user.repository.StaffProfileRepository;
+import com.crm.retail.modules.user.repository.UserRepository;
+import com.crm.retail.modules.user.service.UserService;
+import com.crm.retail.modules.user.specification.UserSpecification;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
@@ -91,9 +95,6 @@ public class UserServiceImpl implements UserService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new AppException(ErrorCode.USER_EMAIL_DUPLICATED);
         }
-        if (staffProfileRepository.existsByEmployeeCode(request.getEmployeeCode())) {
-            throw new AppException(ErrorCode.EMPLOYEE_CODE_DUPLICATED);
-        }
         if (request.getPhone() != null && staffProfileRepository.existsByPhone(request.getPhone())) {
             throw new AppException(ErrorCode.PHONE_DUPLICATED);
         }
@@ -121,9 +122,10 @@ public class UserServiceImpl implements UserService {
         }
 
         // 3. Create Staff Profile
+        String generatedEmployeeCode = generateEmployeeCode();
         StaffProfile profile = StaffProfile.builder()
                 .user(user)
-                .employeeCode(request.getEmployeeCode())
+            .employeeCode(generatedEmployeeCode)
                 .fullName(request.getFullName())
                 .phone(request.getPhone())
                 .dob(request.getDob())
@@ -173,7 +175,8 @@ public class UserServiceImpl implements UserService {
         user.setUpdatedBy(SecurityUtils.getCurrentUserId().orElse(null));
 
         user = userRepository.saveAndFlush(user);
-        return userMapper.toResponse(user);
+        userRoleService.assignRoles(user.getId(), new AssignRolesRequest(request.getRoleIds()));
+        return userMapper.toResponseWithRoles(user);
     }
 
     @Override
@@ -203,18 +206,25 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public Page<UserResponse> searchUsers(UserSearchRequest request) {
+        return searchUsers(request.getPage(), request.getSize(), request.getKeyword(),
+                request.getStatus() != null ? request.getStatus().name() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserResponse> searchUsers(int page, int size, String keyword, String status) {
         Specification<User> spec = Specification.where(null);
 
-        if (request.getStatus() != null) {
-            spec = spec.and(UserSpecification.hasStatus(request.getStatus()));
+        if (StringUtils.hasText(status)) {
+            spec = spec.and(UserSpecification.hasStatus(UserStatus.valueOf(status)));
         }
 
-        if (StringUtils.hasText(request.getKeyword())) {
-            List<String> fullTextIds = userRepository.findIdsByFullText(request.getKeyword());
+        if (StringUtils.hasText(keyword)) {
+            List<String> fullTextIds = userRepository.findIdsByFullText(keyword);
 
-            Specification<User> keywordSpec = UserSpecification.hasId(request.getKeyword())
-                    .or(UserSpecification.usernameLike(request.getKeyword()))
-                    .or(UserSpecification.emailLike(request.getKeyword()));
+            Specification<User> keywordSpec = UserSpecification.hasId(keyword)
+                    .or(UserSpecification.usernameLike(keyword))
+                    .or(UserSpecification.emailLike(keyword));
 
             if (!fullTextIds.isEmpty()) {
                 keywordSpec = keywordSpec.or(UserSpecification.hasIdsIn(fullTextIds));
@@ -223,11 +233,33 @@ public class UserServiceImpl implements UserService {
         }
 
         Pageable pageable = PageRequest.of(
-                request.getPage() - 1,
-                request.getSize(),
+                Math.max(page - 1, 0),
+                size,
                 Sort.by(Sort.Direction.ASC, "createdAt"));
 
-        return userRepository.findAll(spec, pageable).map(userMapper::toResponse);
+        return userRepository.findAll(spec, pageable).map(userMapper::toResponseWithRoles);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserStatisticsResponse getStatistics() {
+        long totalUsers = userRepository.countByDeletedAtIsNull();
+        long activeUsers = userRepository.countByStatusAndDeletedAtIsNull(UserStatus.ACTIVE);
+
+        return UserStatisticsResponse.builder()
+                .totalUsers(totalUsers)
+                .activeUsers(activeUsers)
+                .build();
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getUserById(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        
+        // Eagerly load roles for the response
+        return userMapper.toResponseWithRoles(user);
     }
 
     @Override
@@ -274,8 +306,6 @@ public class UserServiceImpl implements UserService {
             throw new AppException(ErrorCode.USER_NOT_DELETED);
         }
 
-        String currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
-
         user.setUsername(StringUtil.removeDeletedPrefix(user.getUsername()));
         user.setEmail(StringUtil.removeDeletedPrefix(user.getEmail()));
         user.setDeletedAt(null);
@@ -295,5 +325,19 @@ public class UserServiceImpl implements UserService {
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);
+    }
+
+    private String generateEmployeeCode() {
+        // Timestamp-based code avoids manual input and minimizes collision under concurrent creates.
+        String base = "EMP" + LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        String code = base;
+        int suffix = 0;
+
+        while (staffProfileRepository.existsByEmployeeCode(code)) {
+            suffix++;
+            code = base + "-" + suffix;
+        }
+
+        return code;
     }
 }

@@ -29,9 +29,6 @@ public class AdminCreateUserRequest {
     @com.crm.retail.common.validation.ValidVNPhone
     private String phone;
 
-    @NotBlank(message = "Mã nhân viên không được để trống")
-    private String employeeCode;
-
     private java.time.LocalDate dob;
     
     private String address;

@@ -28,6 +28,9 @@ export const useRoles = () => {
   });
 };
 
+// Backwards-compatible alias expected by some pages
+export const useRolesList = () => useRoles();
+
 export const useRole = (id: string) => {
   return useQuery({
     queryKey: queryKeys.roleDetail(id),
