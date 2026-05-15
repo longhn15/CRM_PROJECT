@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import Pagination from '../../../components/common/Pagination';
-import { useAssignUserPermissions, useUserPermissions } from '../../../hooks/useIAM';
+import { useAssignUserPermissions, useResources, useUserPermissions } from '../../../hooks/useIAM';
+import { fa } from 'zod/v4/locales';
 
 type UserOverridesLocationState = {
   returnTo?: string;
@@ -83,9 +84,12 @@ export default function UserOverrides() {
     setDraftOverrides(initialOverrides);
   }, [rows, userId]);
 
+  const { data: resources = [] } = useResources();
+
   const availableModules = useMemo(() => {
-    return ['ALL', ...Array.from(new Set(rows.map((row) => row.resourceName)))];
-  }, [rows]);
+    const resourceNames = resources.map((resource) => resource.name).filter(Boolean);
+    return ['ALL', ...resourceNames];
+  }, [resources]);
 
   const filteredRows = useMemo(() => {
     return rows.filter((row) => {
