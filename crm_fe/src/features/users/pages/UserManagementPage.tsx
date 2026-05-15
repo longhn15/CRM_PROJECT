@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useUsersList, useUserStatistics, useDepartments, useCreateUser, useUpdateUser, useDeleteUser, useRestoreUser } from '../../../hooks/useUser';
@@ -12,11 +12,12 @@ export default function UserManagementPage() {
   type FormMode = 'create' | 'edit';
 
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
   const [size] = useState(7);
-  const [searchInput, setSearchInput] = useState('');
-  const [appliedSearchTerm, setAppliedSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState(searchParams.get('search') || '');
+  const [statusFilter, setStatusFilter] = useState<string>(searchParams.get('status') || '');
 
   const { data: usersData, isLoading, isFetching } = useUsersList(page, size, appliedSearchTerm, statusFilter) as {
     data?: UserListResponse;
@@ -38,6 +39,7 @@ export default function UserManagementPage() {
   const [showRestoreModal, setShowRestoreModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [openMenuUserId, setOpenMenuUserId] = useState<string | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -47,7 +49,7 @@ export default function UserManagementPage() {
     phone: '',
     position: '',
     departmentId: '',
-    roleId: '',
+    roleIds: [] as string[],
   });
 
   const users = (usersData?.content ?? []) as User[];
@@ -56,9 +58,32 @@ export default function UserManagementPage() {
   const activeUserCount = statisticsData?.activeUsers ?? 0;
 
   const handleSearchSubmit = () => {
-    setAppliedSearchTerm(searchInput);
+    setAppliedSearchTerm(searchInput.trim());
     setPage(1);
   };
+
+  // Debounce search input -> appliedSearchTerm
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const normalized = searchInput.trim();
+      if (normalized !== appliedSearchTerm) {
+        setAppliedSearchTerm(normalized);
+        setPage(1);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+
+  // Sync to URL (page, search, status)
+  useEffect(() => {
+    const params: any = {};
+    if (page > 1) params.page = String(page);
+    if (appliedSearchTerm) params.search = appliedSearchTerm;
+    if (statusFilter) params.status = statusFilter;
+    setSearchParams(params, { replace: true });
+  }, [page, appliedSearchTerm, statusFilter, setSearchParams]);
 
   const handleOpenCreate = () => {
     setFormMode('create');
@@ -70,7 +95,7 @@ export default function UserManagementPage() {
       phone: '',
       position: '',
       departmentId: '',
-      roleId: '',
+      roleIds: [],
     });
     setFormErrors({});
     setIsFormOpen(true);
@@ -86,7 +111,7 @@ export default function UserManagementPage() {
       phone: user.phone,
       position: user.position,
       departmentId: user.departmentId,
-      roleId: user.roleIds?.[0] ?? '',
+      roleIds: user.roleIds ?? [],
     });
     setFormErrors({});
     setIsFormOpen(true);
@@ -118,6 +143,19 @@ export default function UserManagementPage() {
     });
   };
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (!openMenuUserId) return;
+      const target = e.target as HTMLElement;
+      if (!target.closest(`[data-menuid="${openMenuUserId}"]`)) {
+        setOpenMenuUserId(null);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, [openMenuUserId]);
+
   const validateForm = (data: typeof formData, mode: FormMode): Record<string, string> => {
     const errors: Record<string, string> = {};
     const username = data.username.trim();
@@ -129,7 +167,7 @@ export default function UserManagementPage() {
     if (!email) errors.email = 'Email bắt buộc';
     if (mode === 'create' && !fullName) errors.fullName = 'Họ tên bắt buộc';
     if (mode === 'create' && !data.departmentId) errors.departmentId = 'Phòng ban bắt buộc';
-    if (!data.roleId) errors.roleId = 'Vai trò bắt buộc';
+    if (!data.roleIds || data.roleIds.length === 0) errors.roleId = 'Vai trò bắt buộc';
 
     // Keep client-side rule in sync with @ValidVNPhone on backend
     if (phone && !/^(0|\+84|84)[35789]\d{8}$/.test(phone)) {
@@ -151,6 +189,7 @@ export default function UserManagementPage() {
 
     Object.entries(backendErrors).forEach(([key, value]) => {
       if (key === 'roleIds' || key.startsWith('roleIds[') || key.includes('roleIds')) {
+        // keep showing role errors under formErrors.roleId for compatibility with the UI
         mapped.roleId = value;
       } else if (knownFormKeys.has(key)) {
         mapped[key] = value;
@@ -189,7 +228,7 @@ export default function UserManagementPage() {
       phone: formData.phone.trim() || undefined,
       position: formData.position.trim() || undefined,
       departmentId: formData.departmentId,
-      roleIds: [formData.roleId],
+      roleIds: formData.roleIds,
     };
     try {
       await createUserMutation.mutateAsync(createPayload);
@@ -216,7 +255,7 @@ export default function UserManagementPage() {
     const updateData: UpdateUserRequest = {
       email: formData.email.trim(),
       status: selectedUser.status,
-      roleIds: [formData.roleId],
+      roleIds: formData.roleIds,
     };
 
     try {
@@ -390,39 +429,64 @@ export default function UserManagementPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button
-                          className="p-1.5 transition-colors text-on-surface/30 hover:text-secondary-brand"
-                          onClick={() => handleOpenUserOverrides(user)}
-                          type="button"
-                          title="User overrides"
-                        >
-                          <span className="text-[18px] material-symbols-outlined">admin_panel_settings</span>
-                        </button>
-                        <button
-                          className="p-1.5 transition-colors text-on-surface/30 hover:text-primary-brand"
-                          onClick={() => handleOpenEdit(user)}
-                          type="button"
-                        >
-                          <span className="text-[18px] material-symbols-outlined">edit</span>
-                        </button>
-                        {user.status === 'DELETED' ? (
+                        <div className="relative" data-menuid={user.id}>
                           <button
-                            className="p-1.5 transition-colors text-on-surface/30 hover:text-secondary-brand"
-                            onClick={() => handleOpenRestore(user)}
+                            className="p-1.5 rounded hover:bg-surface-container-low"
+                            onClick={() => setOpenMenuUserId((cur) => (cur === user.id ? null : user.id))}
                             type="button"
-                            title="Restore user"
+                            aria-expanded={openMenuUserId === user.id}
                           >
-                            <span className="text-[18px] material-symbols-outlined">restore</span>
+                            <span className="material-symbols-outlined">more_vert</span>
                           </button>
-                        ) : (
-                          <button
-                            className="p-1.5 transition-colors text-on-surface/30 hover:text-error-brand"
-                            onClick={() => handleOpenDelete(user)}
-                            type="button"
-                          >
-                            <span className="text-[18px] material-symbols-outlined">delete</span>
-                          </button>
-                        )}
+
+                          {openMenuUserId === user.id ? (
+                            <div className="absolute right-0 mt-2 w-44 bg-white rounded shadow-lg ring-1 ring-black/5 z-50">
+                              <button
+                                className="w-full text-left px-4 py-2 hover:bg-surface-container-low"
+                                onClick={() => {
+                                  setOpenMenuUserId(null);
+                                  handleOpenUserOverrides(user);
+                                }}
+                                type="button"
+                              >
+                                User Overrides
+                              </button>
+                              <button
+                                className="w-full text-left px-4 py-2 hover:bg-surface-container-low"
+                                onClick={() => {
+                                  setOpenMenuUserId(null);
+                                  handleOpenEdit(user);
+                                }}
+                                type="button"
+                              >
+                                Edit
+                              </button>
+                              {user.status === 'DELETED' ? (
+                                <button
+                                  className="w-full text-left px-4 py-2 hover:bg-surface-container-low"
+                                  onClick={() => {
+                                    setOpenMenuUserId(null);
+                                    handleOpenRestore(user);
+                                  }}
+                                  type="button"
+                                >
+                                  Restore
+                                </button>
+                              ) : (
+                                <button
+                                  className="w-full text-left px-4 py-2 text-red-600 hover:bg-surface-container-low"
+                                  onClick={() => {
+                                    setOpenMenuUserId(null);
+                                    handleOpenDelete(user);
+                                  }}
+                                  type="button"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -565,18 +629,24 @@ export default function UserManagementPage() {
 
           <div>
             <label className="block text-sm font-bold text-on-surface mb-2">Vai trò</label>
-            <select
-              className="w-full px-4 py-2 border border-outline-variant/10 rounded-lg"
-              value={formData.roleId}
-              onChange={(e) => setFormData({ ...formData, roleId: e.target.value })}
-            >
-              <option value="">Chọn vai trò</option>
+            <div className="grid grid-cols-2 gap-2">
               {rolesData?.map((role: any) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
+                <label key={role.id} className="inline-flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer hover:bg-surface-container-low">
+                  <input
+                    type="checkbox"
+                    checked={formData.roleIds.includes(role.id)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setFormData((prev) => ({
+                        ...prev,
+                        roleIds: checked ? [...prev.roleIds, role.id] : prev.roleIds.filter((r) => r !== role.id),
+                      }));
+                    }}
+                  />
+                  <span className="text-sm">{role.name}</span>
+                </label>
               ))}
-            </select>
+            </div>
             {formErrors.roleId && <p className="text-xs text-error-brand mt-1">{formErrors.roleId}</p>}
           </div>
         </div>
