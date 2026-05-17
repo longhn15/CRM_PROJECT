@@ -70,6 +70,11 @@ export const queryKeys = {
   actionsList: (params?: any) => [...queryKeys.actions(), 'list', params],
   actionDetail: (id: string) => [...queryKeys.actions(), 'detail', id],
 
+  // Staffs
+  staffs: () => [...queryKeys.all, 'staffs'],
+  staffsList: (params?: any) => [...queryKeys.staffs(), 'list', params],
+  staffDetail: (id: string) => [...queryKeys.staffs(), 'detail', id],
+
   // Audit
   audit: () => [...queryKeys.all, 'audit'],
   auditLogs: (params?: any) => [...queryKeys.audit(), 'logs', params],

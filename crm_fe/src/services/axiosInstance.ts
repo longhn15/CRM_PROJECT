@@ -19,11 +19,11 @@ axiosInstance.interceptors.request.use(
   (config) => {
     const state = useAuthStore.getState();
     const accessToken = state.accessToken;
-    
+
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
-    
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -36,8 +36,24 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config;
     const state = useAuthStore.getState();
 
-    // If 401 and not already retried
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const status = error.response?.status;
+    const errorData = error.response?.data;
+    const errorCode = errorData?.code;
+
+    console.log('--- Auth Error Debug ---');
+    console.log('Status:', status);
+    console.log('Error Data:', errorData);
+    console.log('Error Code:', errorCode);
+
+    // Handle 401 Unauthorized
+    if (status === 401 && !originalRequest._retry) {
+      // If it's a terminal auth error (revoked or version mismatch), don't try to refresh
+      if (errorCode === 'AUTH_011' || errorCode === 'AUTH_012') {
+        state.logout();
+        window.location.href = '/login';
+        return Promise.reject(error);
+      }
+
       originalRequest._retry = true;
 
       // If refresh is already in progress, wait for it
@@ -53,7 +69,7 @@ axiosInstance.interceptors.response.use(
 
       try {
         const refreshToken = state.refreshToken;
-        
+
         if (!refreshToken) {
           state.logout();
           window.location.href = '/login';
@@ -65,12 +81,12 @@ axiosInstance.interceptors.response.use(
           try {
             const response = await axios.post(
               `${API_BASE_URL}/auth/refresh`,
-              { refreshToken },
+              { refreshToken, accessToken: state.accessToken },
               { withCredentials: true }
             );
 
             const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data;
-            
+
             // Update store with new tokens
             const authState = useAuthStore.getState();
             authState.setAccessToken(newAccessToken);
@@ -86,7 +102,6 @@ axiosInstance.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        // Refresh failed - logout
         state.logout();
         window.location.href = '/login';
         return Promise.reject(refreshError);

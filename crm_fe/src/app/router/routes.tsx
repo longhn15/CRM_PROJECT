@@ -20,7 +20,7 @@ import PromotionListPage from '../../features/promotions/pages/PromotionListPage
 import StoreListPage from '../../features/stores/pages/StoreListPage';
 import AnalyticsPage from '../../features/analytics/pages/AnalyticsPage';
 import SettingsPage from '../../features/settings/pages/SettingsPage';
-import StaffPage from '../../features/staff/pages/StaffPage';
+import StaffManagementPage from '../../features/staff/pages/StaffManagementPage';
 
 // IAM pages
 import UserManagementPage from '../../features/users/pages/UserManagementPage';
@@ -282,7 +282,7 @@ export const routes = [
       <ProtectedRoute>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
-            <StaffPage />
+            <StaffManagementPage />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>

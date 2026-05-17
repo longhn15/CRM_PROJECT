@@ -23,9 +23,9 @@ const menuItems = [
   { id: 'orders', label: 'Orders', path: '/orders', icon: ShoppingCart },
   { id: 'promotions', label: 'Promotions', path: '/promotions', icon: Gift },
   { id: 'stores', label: 'Stores', path: '/stores', icon: Store },
-  { id: 'staff', label: 'Staff', path: '/staff', icon: Users2 },
-  { id: 'analytics', label: 'Analytics', path: '/analytics', icon: BarChart3 },
+  { id: 'staff', label: 'Staff Management', path: '/staff', icon: Users2 },
   { id: 'user-management', label: 'User Management', path: '/iam/users', icon: Users2 },
+  { id: 'analytics', label: 'Analytics', path: '/analytics', icon: BarChart3 },
   {
     id: 'roles',
     label: 'System Permissions',

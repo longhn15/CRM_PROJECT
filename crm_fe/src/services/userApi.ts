@@ -15,11 +15,11 @@ export const userApi = {
   },
 
   getStatistics: () => {
-    return axiosInstance.get<UserStatisticsResponse>(`${API_URL}/statistics`).then(res => res.data.data);
+    return axiosInstance.get<any>(`${API_URL}/statistics`).then(res => res.data.data as UserStatisticsResponse);
   },
 
   getDepartments: () => {
-    return axiosInstance.get<DepartmentOption[]>('/departments').then(res => res.data.data);
+    return axiosInstance.get<any>('/departments').then(res => res.data.data as DepartmentOption[]);
   },
 
   getUserById: (userId: string) => {

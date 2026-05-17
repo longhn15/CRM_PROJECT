@@ -1,9 +1,13 @@
 package com.crm.retail.security.filter;
 
+import com.crm.retail.common.exception.ErrorCode;
+import com.crm.retail.common.response.ApiErrorResponse;
 import com.crm.retail.modules.auth.service.RevokedTokenService;
 import com.crm.retail.security.jwt.JwtProvider;
 import com.crm.retail.security.userdetail.CustomUserDetails;
 import com.crm.retail.security.userdetail.CustomUserDetailsService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,9 +15,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
@@ -33,6 +39,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final CustomUserDetailsService userDetailsService;
     private final RevokedTokenService revokedTokenService;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     private static final List<PublicEndpoint> PUBLIC_ENDPOINTS = Arrays.asList(
             new PublicEndpoint("/api/v1/auth/login", "POST"),
@@ -63,7 +70,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String tokenType = jwtProvider.extractTokenType(token);
             if ("ACCESS".equalsIgnoreCase(tokenType)) {
                 log.debug("Valid Access Token found for request: {}", request.getServletPath());
-                setAuthentication(token, request);
+                if (!setAuthentication(token, request, response)) {
+                    return; // Error response already sent, stop filter chain
+                }
             } else {
                 log.warn("Invalid token type: {} for request: {}", tokenType, request.getServletPath());
             }
@@ -95,39 +104,67 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return null;
     }
 
-    private void setAuthentication(String token, HttpServletRequest request) {
+    private boolean setAuthentication(String token, HttpServletRequest request, HttpServletResponse response) throws IOException {
         String username = jwtProvider.extractUsername(token);
+        log.info("[AUTH DEBUG] Processing request for user: {}", username);
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            log.debug("Setting authentication for user: {}", username);
-
-            // 1. Check if token is blacklisted (Revoked) - Encapsulated in Service
-            String jti = jwtProvider.extractJti(token);
-            if (revokedTokenService.isRevoked(jti)) {
-                log.warn("Access token is revoked: jti={}", jti);
-                return; // Block request
-            }
-
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-            // 2. Verify tokenVersion matches the current version in DB
-            if (userDetails instanceof CustomUserDetails customUserDetails) {
-                Integer tokenVersion = jwtProvider.extractVersion(token);
-                int dbVersion = customUserDetails.getUser().getTokenVersion();
-                if (tokenVersion == null || tokenVersion != dbVersion) {
-                    log.warn("Token version mismatch for user: {}. Token: {}, DB: {}",
-                            username, tokenVersion, dbVersion);
-                    return; // Reject — token has been invalidated
+            try {
+                // 1. Check if token is blacklisted (Revoked)
+                String jti = jwtProvider.extractJti(token);
+                if (revokedTokenService.isRevoked(jti)) {
+                    log.warn("[AUTH DEBUG] Access token is revoked: jti={}", jti);
+                    sendErrorResponse(response, ErrorCode.SESSION_REVOKED, request.getServletPath());
+                    return false;
                 }
+
+                UserDetails userDetails;
+                try {
+                    userDetails = userDetailsService.loadUserByUsername(username);
+                    log.info("[AUTH DEBUG] User details loaded for: {}", username);
+                } catch (UsernameNotFoundException e) {
+                    log.warn("[AUTH DEBUG] User not found by username: {}. Redirecting to login.", username);
+                    sendErrorResponse(response, ErrorCode.TOKEN_VERSION_MISMATCH, request.getServletPath());
+                    return false;
+                }
+
+                // 2. Verify tokenVersion matches the current version in DB
+                if (userDetails instanceof CustomUserDetails customUserDetails) {
+                    Integer tokenVersion = jwtProvider.extractVersion(token);
+                    int dbVersion = customUserDetails.getUser().getTokenVersion();
+                    log.info("[AUTH DEBUG] Version Check - Token: {}, DB: {}", tokenVersion, dbVersion);
+                    
+                    if (tokenVersion == null || tokenVersion != dbVersion) {
+                        log.warn("[AUTH DEBUG] Version Mismatch for user: {}. Token: {}, DB: {}",
+                                username, tokenVersion, dbVersion);
+                        sendErrorResponse(response, ErrorCode.TOKEN_VERSION_MISMATCH, request.getServletPath());
+                        return false;
+                    }
+                }
+
+                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        null,
+                        userDetails.getAuthorities());
+
+                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+                log.info("[AUTH DEBUG] Authentication set successfully for: {}", username);
+            } catch (Exception e) {
+                log.error("[AUTH DEBUG] Critical Authentication error for {}: {}", username, e.getMessage());
+                sendErrorResponse(response, ErrorCode.UNAUTHORIZED, request.getServletPath());
+                return false;
             }
-
-            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                    userDetails,
-                    null,
-                    userDetails.getAuthorities());
-
-            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authentication);
         }
+        return true;
+    }
+
+    private void sendErrorResponse(HttpServletResponse response, ErrorCode errorCode, String path) throws IOException {
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        response.setStatus(errorCode.getHttpStatus().value());
+        ApiErrorResponse errorResponse = ApiErrorResponse.of(errorCode, path);
+        objectMapper.writeValue(response.getWriter(), errorResponse);
+        response.flushBuffer();
     }
 }

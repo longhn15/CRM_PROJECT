@@ -283,6 +283,7 @@ public class UserServiceImpl implements UserService {
         user.setEmail(prefix + user.getEmail());
         user.setDeletedAt(LocalDateTime.now(ZoneOffset.UTC));
         user.setDeletedBy(currentUserId);
+        user.setTokenVersion(user.getTokenVersion() + 1);
 
         StaffProfile staffProfile = user.getStaffProfile();
         if (staffProfile != null) {
