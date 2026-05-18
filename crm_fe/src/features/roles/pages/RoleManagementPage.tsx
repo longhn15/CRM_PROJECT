@@ -292,7 +292,7 @@ export default function RoleManagement() {
       >
         <div className="space-y-3">
           <p className="text-sm text-on-surface/70">
-            This removes <span className="font-bold text-on-surface">{roleToDelete?.name}</span> from the role catalog.
+            This removes <span className="font-bold text-on-surface">{roleToDelete?.name}</span> from the role Category.
           </p>
           <p className="text-xs text-on-surface/40">
             The backend should block deletion if the role is still assigned to active users.

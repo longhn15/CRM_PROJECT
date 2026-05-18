@@ -90,7 +90,26 @@ public enum ErrorCode {
     DEPARTMENT_CODE_DUPLICATED(HttpStatus.CONFLICT, "USER_DEPT_002", "Mã phòng ban đã tồn tại"),
     DEPARTMENT_HAS_STAFF(HttpStatus.BAD_REQUEST, "USER_DEPT_003", "Phòng ban vẫn còn nhân viên đang hoạt động, không thể xóa"),
     DEPARTMENT_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "USER_DEPT_004", "Phòng ban đã bị xóa"),
-    DEPARTMENT_NOT_DELETED(HttpStatus.BAD_REQUEST, "USER_DEPT_005", "Phòng ban chưa bị xóa, không thể khôi phục");
+    DEPARTMENT_NOT_DELETED(HttpStatus.BAD_REQUEST, "USER_DEPT_005", "Phòng ban chưa bị xóa, không thể khôi phục"),
+
+    // Catalog - Category
+    CATEGORY_CODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_CAT_001", "Mã danh mục đã tồn tại trong hệ thống"),
+    CATEGORY_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_CAT_002", "Không tìm thấy danh mục"),
+    CATEGORY_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_CAT_003", "Danh mục đã bị xóa"),
+    CATEGORY_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_CAT_004", "Danh mục chưa bị xóa, không thể khôi phục"),
+    CATEGORY_HAS_CHILDREN(HttpStatus.BAD_REQUEST, "CATALOG_CAT_005", "Danh mục vẫn còn danh mục con, không thể xóa"),
+
+    // Catalog - Unit
+    UNIT_CODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_UNIT_001", "Mã đơn vị tính đã tồn tại trong hệ thống"),
+    UNIT_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_UNIT_002", "Không tìm thấy đơn vị tính"),
+    UNIT_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_UNIT_003", "Đơn vị tính đã bị xóa"),
+    UNIT_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_UNIT_004", "Đơn vị tính chưa bị xóa, không thể khôi phục"),
+
+    // Catalog - Brand
+    BRAND_CODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_BRAND_001", "Mã thương hiệu đã tồn tại trong hệ thống"),
+    BRAND_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_BRAND_002", "Không tìm thấy thương hiệu"),
+    BRAND_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_BRAND_003", "Thương hiệu đã bị xóa"),
+    BRAND_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_BRAND_004", "Thương hiệu chưa bị xóa, không thể khôi phục");
 
     private final HttpStatus httpStatus;
     private final String code;

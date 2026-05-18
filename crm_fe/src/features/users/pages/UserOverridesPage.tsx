@@ -296,15 +296,14 @@ export default function UserOverrides() {
                         {(['INHERIT', 'ALLOW', 'DENY'] as OverrideType[]).map((option) => (
                           <button
                             key={option}
-                            className={`px-4 py-1 text-[10px] font-bold uppercase rounded-lg transition-all font-be-vietnam tracking-widest ${
-                              currentOverride === option
+                            className={`px-4 py-1 text-[10px] font-bold uppercase rounded-lg transition-all font-be-vietnam tracking-widest ${currentOverride === option
                                 ? option === 'ALLOW'
                                   ? 'bg-primary-brand text-white shadow-sm'
                                   : option === 'DENY'
                                     ? 'bg-error-brand text-white shadow-sm'
                                     : 'bg-white text-on-surface shadow-sm border border-outline-variant/10'
                                 : 'text-on-surface/30 hover:text-on-surface'
-                            }`}
+                              }`}
                             onClick={() => updateOverride(row.permissionId, option)}
                             type="button"
                           >
@@ -315,9 +314,8 @@ export default function UserOverrides() {
                     </div>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[9px] font-bold rounded uppercase font-be-vietnam tracking-widest ${
-                      currentOverride === 'INHERIT' ? 'bg-on-surface/5 text-on-surface/40' : 'bg-primary-brand/10 text-primary-brand ring-1 ring-primary-brand/20'
-                    }`}>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[9px] font-bold rounded uppercase font-be-vietnam tracking-widest ${currentOverride === 'INHERIT' ? 'bg-on-surface/5 text-on-surface/40' : 'bg-primary-brand/10 text-primary-brand ring-1 ring-primary-brand/20'
+                      }`}>
                       <span className="material-symbols-outlined text-[12px]">{currentOverride === 'INHERIT' ? 'link' : 'edit_note'}</span>
                       {currentOverride === 'INHERIT' ? 'Kế thừa' : 'Ghi đè'}
                     </span>

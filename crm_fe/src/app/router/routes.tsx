@@ -15,6 +15,9 @@ import FirstTimePasswordResetPage from '../../pages/FirstTimePasswordResetPage';
 import DashboardPage from '../../features/dashboard/pages/DashboardPage';
 import CustomerListPage from '../../features/customers/pages/CustomerListPage';
 import ProductListPage from '../../features/products/pages/ProductListPage';
+import CategoryManagementPage from '../../features/catalog/pages/CategoryManagementPage';
+import UnitManagementPage from '../../features/catalog/pages/UnitManagementPage';
+import BrandManagementPage from '../../features/catalog/pages/BrandManagementPage';
 import OrderListPage from '../../features/orders/pages/OrderListPage';
 import PromotionListPage from '../../features/promotions/pages/PromotionListPage';
 import StoreListPage from '../../features/stores/pages/StoreListPage';
@@ -84,18 +87,18 @@ export const routes = [
       </ProtectedRoute>
     ),
   },
-    {
-      path: '/iam/users',
-      element: (
-        <ProtectedRoute>
-          <AppLayout>
-            <Suspense fallback={<Spinner fullScreen />}>
-              <UserManagementPage />
-            </Suspense>
-          </AppLayout>
-        </ProtectedRoute>
-      ),
-    },
+  {
+    path: '/users',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <UserManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
   {
     path: '/iam/modules',
     element: (
@@ -217,6 +220,42 @@ export const routes = [
     ),
   },
   {
+    path: '/categories',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <CategoryManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/units',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <UnitManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/brands',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <BrandManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/orders',
     element: (
       <ProtectedRoute>
@@ -277,7 +316,7 @@ export const routes = [
     ),
   },
   {
-    path: '/staff',
+    path: '/staffs',
     element: (
       <ProtectedRoute>
         <AppLayout>
@@ -312,3 +351,5 @@ export const routes = [
     element: <Navigate to="/dashboard" replace />,
   },
 ];
+
+
