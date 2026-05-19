@@ -64,6 +64,7 @@ public class DataInitializer implements CommandLineRunner {
         createModuleIfNotExist("USER", "User Management", "Quản lý người dùng và hồ sơ.");
         createModuleIfNotExist("IAM", "Identity & Access Management", "Quản lý phân quyền, vai trò, tài nguyên.");
         createModuleIfNotExist("AUTH", "Authentication", "Quản lý xác thực và bảo mật.");
+        createModuleIfNotExist("CATALOG", "Catelog Management", "Quản lý danh mục, sản phẩm, và kho hàng.");
     }
 
     private void initActions() {
@@ -93,11 +94,16 @@ public class DataInitializer implements CommandLineRunner {
         createResourceIfNotExist("ACTION", "Hành động", "IAM");
         createResourceIfNotExist("USER_ROLE", "Gán Vai trò", "IAM");
         createResourceIfNotExist("USER_PERMISSION", "Override Quyền", "IAM");
+
+        // CATELOG module resources
+        createResourceIfNotExist("CATEGORY", "Danh mục", "CATALOG");
+        createResourceIfNotExist("UNIT", "Đơn vị tính", "CATALOG");
+        createResourceIfNotExist("BRAND", "Thương hiệu", "CATALOG");
     }
 
     private void initPermissions() {
         // Core permissions
-        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION"};
+        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND"};
         String[] actions = {"CREATE", "READ", "UPDATE", "DELETE", "RESTORE", "APPROVE", "ASSIGN"};
 
         for (String res : resources) {
@@ -272,3 +278,4 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 }
+

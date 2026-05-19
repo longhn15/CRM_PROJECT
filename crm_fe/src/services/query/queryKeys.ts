@@ -10,10 +10,30 @@ export const queryKeys = {
   customersList: (params?: any) => [...queryKeys.customers(), 'list', params],
   customerDetail: (id: string) => [...queryKeys.customers(), 'detail', id],
   
+  // Catalog
+  catalog: () => [...queryKeys.all, 'catalog'],
+
   // Products
-  products: () => [...queryKeys.all, 'products'],
+  products: () => [...queryKeys.catalog(), 'products'],
   productsList: (params?: any) => [...queryKeys.products(), 'list', params],
   productDetail: (id: string) => [...queryKeys.products(), 'detail', id],
+
+  // Categories
+  categories: () => [...queryKeys.catalog(), 'categories'],
+  categoriesList: (params?: any) => [...queryKeys.categories(), 'list', params],
+  categoryDetail: (id: string) => [...queryKeys.categories(), 'detail', id],
+  categoriesCounts: () => [...queryKeys.categories(), 'counts'],
+  categoriesParents: () => [...queryKeys.categories(), 'parents'],
+  
+  // Units
+  units: () => [...queryKeys.catalog(), 'units'],
+  unitsList: (params?: any) => [...queryKeys.units(), 'list', params],
+  unitDetail: (id: string) => [...queryKeys.units(), 'detail', id],
+  
+  // Brands
+  brands: () => [...queryKeys.catalog(), 'brands'],
+  brandsList: (params?: any) => [...queryKeys.brands(), 'list', params],
+  brandDetail: (id: string) => [...queryKeys.brands(), 'detail', id],
   
   // Orders
   orders: () => [...queryKeys.all, 'orders'],
@@ -81,3 +101,5 @@ export const queryKeys = {
   auditLogsByUser: (userId: string, params?: any) => [...queryKeys.audit(), 'logs', 'user', userId, params],
   auditLogsByEntityType: (entityType: string, params?: any) => [...queryKeys.audit(), 'logs', 'entity', entityType, params],
 };
+
+

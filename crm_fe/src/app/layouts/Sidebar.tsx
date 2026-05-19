@@ -19,26 +19,32 @@ import { useAppStore } from '../../stores/appStore';
 const menuItems = [
   { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { id: 'customers', label: 'Customers', path: '/customers', icon: Users },
-  { id: 'products', label: 'Products', path: '/products', icon: Package },
+  {
+    id: 'catalog',
+    label: 'Catalog',
+    icon: Package,
+    children: [
+      { id: 'category-management', label: 'Category Management', path: '/categories' },
+      { id: 'unit-management', label: 'Unit Management', path: '/units' },
+      { id: 'brand-management', label: 'Brand Management', path: '/brands' },
+    ],
+  },
   { id: 'orders', label: 'Orders', path: '/orders', icon: ShoppingCart },
   { id: 'promotions', label: 'Promotions', path: '/promotions', icon: Gift },
   { id: 'stores', label: 'Stores', path: '/stores', icon: Store },
-  { id: 'staff', label: 'Staff Management', path: '/staff', icon: Users2 },
-  { id: 'user-management', label: 'User Management', path: '/iam/users', icon: Users2 },
+  { id: 'staff', label: 'Staff Management', path: '/staffs', icon: Users2 },
+  { id: 'user-management', label: 'User Management', path: '/users', icon: Users2 },
   { id: 'analytics', label: 'Analytics', path: '/analytics', icon: BarChart3 },
   {
     id: 'roles',
     label: 'System Permissions',
     icon: ShieldPlusIcon,
     children: [
-      // { id: 'create-role', label: 'Create Role', path: '/iam/roles/create' },
       { id: 'role-management', label: 'Role Management', path: '/iam/roles' },
       { id: 'module-management', label: 'Module Management', path: '/iam/modules' },
       { id: 'resource-management', label: 'Resource Management', path: '/iam/resources' },
       { id: 'action-management', label: 'Action Management', path: '/iam/actions' },
       { id: 'permission-management', label: 'Permission Management', path: '/iam/permissions' },
-      // NOTE: User Overrides must be accessed from Role Management page (after selecting a user)
-      // { id: 'user-overrides', label: 'User Overrides', path: '/iam/users/:userId/overrides' },
     ],
   },
   { id: 'settings', label: 'Settings', path: '/settings', icon: Settings },
@@ -195,3 +201,5 @@ const Sidebar: React.FC = () => {
 };
 
 export default Sidebar;
+
+

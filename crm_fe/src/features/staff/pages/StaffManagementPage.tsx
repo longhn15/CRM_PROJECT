@@ -210,7 +210,7 @@ export default function StaffManagementPage() {
 
   return (
     <div className="flex flex-col h-full bg-surface-container-lowest max-w-[1400px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <IamBreadcrumbs currentLabel="Staff Management" />
+      <IamBreadcrumbs items={[{ label: 'System', to: '/dashboard' }]} currentLabel="Staff Management" />
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">

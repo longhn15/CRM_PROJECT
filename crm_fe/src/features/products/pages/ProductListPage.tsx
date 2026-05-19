@@ -9,7 +9,7 @@ const ProductListPage: React.FC = () => {
       <div className="flex items-center justify-between mb-8">
         <PageHeader
           title="Products"
-          description="Manage your product catalog"
+          description="Manage your product Category"
         />
         <Button
           variant="primary"

@@ -165,9 +165,9 @@ export default function UserManagementPage() {
   };
 
   const handleOpenUserOverrides = (user: User) => {
-    navigate(`/iam/users/${user.id}/overrides`, {
+    navigate(`/users/${user.id}/overrides`, {
       state: {
-        returnTo: '/iam/users',
+        returnTo: '/users',
         userName: user.fullName,
       },
     });
@@ -384,7 +384,7 @@ export default function UserManagementPage() {
   return (
     <>
       <div>
-        <IamBreadcrumbs currentLabel="User Management" />
+        <IamBreadcrumbs items={[{ label: 'System', to: '/dashboard' }]} currentLabel="User Management" />
 
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 mb-8 md:grid-cols-[1fr_auto] items-end md:items-center">
