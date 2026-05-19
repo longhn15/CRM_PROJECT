@@ -115,15 +115,6 @@ export default function RoleManagement() {
 
           <div className="flex gap-3">
             <button
-              className="flex items-center gap-2 px-6 py-3 font-bold text-white transition-all rounded-xl bg-secondary-brand shadow-lg shadow-secondary-brand/20 hover:opacity-90 active:scale-95"
-              onClick={() => setShowUserOverridesModal(true)}
-              type="button"
-              title="View user permission overrides"
-            >
-              <span className="material-symbols-outlined whitespace-nowrap">manage_accounts</span>
-              User Overrides
-            </button>
-            <button
               className="flex items-center gap-2 px-6 py-3 font-bold text-white transition-all rounded-xl bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95"
               onClick={openCreateRole}
               type="button"

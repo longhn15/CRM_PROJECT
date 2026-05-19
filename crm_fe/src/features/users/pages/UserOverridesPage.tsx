@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import Pagination from '../../../components/common/Pagination';
-import { useAssignUserPermissions, useResources, useUserPermissions } from '../../../hooks/useIAM';
+import { useAssignUserPermissions, useModules, useResources, useUserPermissions } from '../../../hooks/useIAM';
 import { fa } from 'zod/v4/locales';
 
 type UserOverridesLocationState = {
@@ -86,9 +86,19 @@ export default function UserOverrides() {
 
   const { data: resources = [] } = useResources();
 
+  const { data: modules = [] } = useModules();
+
   const availableModules = useMemo(() => {
-    const resourceNames = resources.map((resource) => resource.name).filter(Boolean);
-    return ['ALL', ...resourceNames];
+    const moduleNames = modules.map((module) => module.name).filter(Boolean);
+    return ['ALL', ...moduleNames];
+  }, [modules]);
+
+  const resourceModuleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    resources.forEach((r: any) => {
+      if (r.name) map.set(r.name.trim().toLowerCase(), (r.moduleName ?? r.module?.name ?? '').trim());
+    });
+    return map;
   }, [resources]);
 
   const filteredRows = useMemo(() => {
@@ -96,10 +106,20 @@ export default function UserOverrides() {
       const matchesSearch = `${row.resourceName} ${row.actionName} ${row.permissionName} ${row.permissionCode}`
         .toLowerCase()
         .includes(searchTerm.toLowerCase());
-      const matchesModule = moduleFilter === 'ALL' || row.resourceName === moduleFilter;
+
+      if (moduleFilter === 'ALL') return matchesSearch;
+
+      const resourceKey = (row.resourceName ?? '').trim().toLowerCase();
+      const moduleNameForResource = resourceModuleMap.get(resourceKey) ?? '';
+
+      const matchesModule = moduleNameForResource
+        ? moduleNameForResource === moduleFilter
+        : // fallback: try compare resourceName directly to module filter (case-insensitive)
+          (row.resourceName ?? '').trim().toLowerCase() === moduleFilter.trim().toLowerCase();
+
       return matchesSearch && matchesModule;
     });
-  }, [moduleFilter, rows, searchTerm]);
+  }, [moduleFilter, rows, searchTerm, resourceModuleMap]);
 
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filteredRows.length / pageSize));

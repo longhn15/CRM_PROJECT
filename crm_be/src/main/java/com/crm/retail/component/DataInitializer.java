@@ -1,8 +1,13 @@
 package com.crm.retail.component;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
-import com.crm.retail.modules.user.constant.UserStatus;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.crm.retail.modules.iam.constant.PermissionScope;
 import com.crm.retail.modules.iam.constant.RoleStatus;
 import com.crm.retail.modules.iam.entity.Action;
@@ -12,19 +17,19 @@ import com.crm.retail.modules.iam.entity.Resource;
 import com.crm.retail.modules.iam.entity.Role;
 import com.crm.retail.modules.iam.entity.RolePermission;
 import com.crm.retail.modules.iam.entity.UserRole;
-import com.crm.retail.modules.iam.repository.*;
+import com.crm.retail.modules.iam.repository.ActionRepository;
+import com.crm.retail.modules.iam.repository.ModuleRepository;
+import com.crm.retail.modules.iam.repository.PermissionRepository;
+import com.crm.retail.modules.iam.repository.ResourceRepository;
+import com.crm.retail.modules.iam.repository.RolePermissionRepository;
+import com.crm.retail.modules.iam.repository.RoleRepository;
+import com.crm.retail.modules.iam.repository.UserRoleRepository;
+import com.crm.retail.modules.user.constant.UserStatus;
 import com.crm.retail.modules.user.entity.User;
 import com.crm.retail.modules.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -78,6 +83,7 @@ public class DataInitializer implements CommandLineRunner {
         // USER module resources
         createResourceIfNotExist("USER", "Người dùng", "USER");
         createResourceIfNotExist("DEPARTMENT", "Phòng ban", "USER");
+        createResourceIfNotExist("CUSTOMER", "Khách hàng", "USER");
 
         // IAM module resources
         createResourceIfNotExist("ROLE", "Vai trò", "IAM");
@@ -91,7 +97,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private void initPermissions() {
         // Core permissions
-        String[] resources = {"AUTH", "USER", "DEPARTMENT", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION"};
+        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION"};
         String[] actions = {"CREATE", "READ", "UPDATE", "DELETE", "RESTORE", "APPROVE", "ASSIGN"};
 
         for (String res : resources) {
@@ -119,6 +125,10 @@ public class DataInitializer implements CommandLineRunner {
             assignPermissionToRoleByCode(managerRole, "USER:READ");
             assignPermissionToRoleByCode(managerRole, "USER:UPDATE");
             assignPermissionToRoleByCode(managerRole, "ROLE:READ");
+            assignPermissionToRoleByCode(managerRole, "CUSTOMER:READ");
+            assignPermissionToRoleByCode(managerRole, "CUSTOMER:CREATE");
+            assignPermissionToRoleByCode(managerRole, "CUSTOMER:UPDATE");
+            assignPermissionToRoleByCode(managerRole, "CUSTOMER:DELETE");
         }
     }
 
