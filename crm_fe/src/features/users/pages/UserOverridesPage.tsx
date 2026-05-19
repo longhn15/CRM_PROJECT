@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import Pagination from '../../../components/common/Pagination';
+import SearchInput from '../../../components/common/SearchInput';
 import { useAssignUserPermissions, useModules, useResources, useUserPermissions } from '../../../hooks/useIAM';
-import { fa } from 'zod/v4/locales';
 
 type UserOverridesLocationState = {
   returnTo?: string;
@@ -28,20 +30,71 @@ export default function UserOverrides() {
   const navigate = useNavigate();
   const location = useLocation();
   const { userId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const routeState = (location.state as UserOverridesLocationState | undefined) ?? {};
+  const queryClient = useQueryClient();
 
   // Debug: Log extracted userId
   console.log('[UserOverridesPage] Extracted userId:', userId);
 
-  const { data: overview, isLoading, error } = useUserPermissions(userId ?? '');
-  const assignUserPermissionsMutation = useAssignUserPermissions();
+  // Create ref for search input
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [moduleFilter, setModuleFilter] = useState('ALL');
+  // Initialize state from URL params
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('keyword') || '');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState(() => searchParams.get('keyword') || '');
+  const [moduleFilter, setModuleFilter] = useState(() => searchParams.get('moduleFilter') || 'ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(7);
   const [savedOverrides, setSavedOverrides] = useState<Record<string, OverrideType>>({});
   const [draftOverrides, setDraftOverrides] = useState<Record<string, OverrideType>>({});
+  const [recentlyUpdated, setRecentlyUpdated] = useState<Set<string>>(new Set());
+
+  // Debounce search input to applied term (500ms delay)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const normalized = searchInput.trim();
+      if (normalized !== appliedSearchTerm) {
+        setAppliedSearchTerm(normalized);
+        setCurrentPage(1);
+      }
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchInput, appliedSearchTerm]);
+
+  // Sync applied search term and module filter to URL query params
+  useEffect(() => {
+    const newParams = new URLSearchParams();
+    if (appliedSearchTerm) {
+      newParams.set('keyword', appliedSearchTerm);
+    }
+    if (moduleFilter && moduleFilter !== 'ALL') {
+      newParams.set('moduleFilter', moduleFilter);
+    }
+    setSearchParams(newParams, { replace: true });
+  }, [appliedSearchTerm, moduleFilter, setSearchParams]);
+
+  // Build filter params for display (with search + module filter)
+  const filterParams = {
+    keyword: appliedSearchTerm || undefined,
+    moduleFilter: moduleFilter !== 'ALL' ? moduleFilter : undefined,
+  };
+
+  // For display - fetch filtered permissions based on search + module filter
+  const { data: overview, isLoading, error } = useUserPermissions(userId ?? '', filterParams);
+  
+  // For saving - fetch ALL permissions (NO filtering by keyword or module)
+  // Must not include keyword or moduleFilter keys to ensure backend returns all permissions for saving
+  const { data: allOverview } = useUserPermissions(userId ?? '', {});
+  
+  const assignUserPermissionsMutation = useAssignUserPermissions();
+
+  // Focus search input after data loading completes
+  useEffect(() => {
+    if (!isLoading) {
+      searchInputRef.current?.focus();
+    }
+  }, [isLoading]);
 
   const userName = overview?.userName ?? routeState.userName ?? 'User';
   const returnTo = routeState.returnTo ?? '/iam/roles';
@@ -74,15 +127,45 @@ export default function UserOverrides() {
     return [...merged.values()];
   }, [overview]);
 
+  // All rows for saving (unfiltered by module)
+  const allRows = useMemo<OverrideRow[]>(() => {
+    const inherited = (allOverview?.inheritedPermissions ?? []).map((permission) => ({
+      permissionId: permission.permissionId,
+      permissionCode: permission.permissionCode,
+      permissionName: permission.permissionName,
+      resourceName: permission.resourceName,
+      actionName: permission.actionName,
+      sourceRoles: permission.sourceRoles,
+      overrideType: 'INHERIT' as const,
+    }));
+
+    const overridden = (allOverview?.overriddenPermissions ?? []).map((permission) => ({
+      permissionId: permission.permissionId,
+      permissionCode: permission.permissionCode,
+      permissionName: permission.permissionName,
+      resourceName: permission.resourceName,
+      actionName: permission.actionName,
+      overrideType: permission.overrideType as OverrideType,
+      reason: permission.reason,
+      createdAt: permission.createdAt,
+    }));
+
+    const merged = new Map<string, OverrideRow>();
+    inherited.forEach((row) => merged.set(row.permissionId, row));
+    overridden.forEach((row) => merged.set(row.permissionId, row));
+    return [...merged.values()];
+  }, [allOverview]);
+
   useEffect(() => {
-    const initialOverrides = rows.reduce<Record<string, OverrideType>>((accumulator, row) => {
+    // Initialize from allRows (ALL permissions) to preserve all previous overrides
+    const initialOverrides = allRows.reduce<Record<string, OverrideType>>((accumulator, row) => {
       accumulator[row.permissionId] = row.overrideType;
       return accumulator;
     }, {});
 
     setSavedOverrides(initialOverrides);
     setDraftOverrides(initialOverrides);
-  }, [rows, userId]);
+  }, [allRows, userId]);
 
   const { data: resources = [] } = useResources();
 
@@ -101,34 +184,41 @@ export default function UserOverrides() {
     return map;
   }, [resources]);
 
+  // Filter is now done on backend when params change, so use rows directly
   const filteredRows = useMemo(() => {
-    return rows.filter((row) => {
-      const matchesSearch = `${row.resourceName} ${row.actionName} ${row.permissionName} ${row.permissionCode}`
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
-
-      if (moduleFilter === 'ALL') return matchesSearch;
-
-      const resourceKey = (row.resourceName ?? '').trim().toLowerCase();
-      const moduleNameForResource = resourceModuleMap.get(resourceKey) ?? '';
-
-      const matchesModule = moduleNameForResource
-        ? moduleNameForResource === moduleFilter
-        : // fallback: try compare resourceName directly to module filter (case-insensitive)
-          (row.resourceName ?? '').trim().toLowerCase() === moduleFilter.trim().toLowerCase();
-
-      return matchesSearch && matchesModule;
-    });
-  }, [moduleFilter, rows, searchTerm, resourceModuleMap]);
+    return rows;
+  }, [rows]);
 
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filteredRows.length / pageSize));
   }, [filteredRows.length, pageSize]);
 
   const paginatedRows = useMemo(() => {
+    // Sort by override status: ALLOW/DENY first, then INHERIT
+    let sorted = [...filteredRows];
+    sorted.sort((a, b) => {
+      // Get the current override types (draft values)
+      const aOverride = draftOverrides[a.permissionId] ?? a.overrideType;
+      const bOverride = draftOverrides[b.permissionId] ?? b.overrideType;
+      
+      // First, prioritize overridden permissions (ALLOW/DENY) over inherited
+      const aIsOverridden = aOverride !== 'INHERIT';
+      const bIsOverridden = bOverride !== 'INHERIT';
+      if (aIsOverridden && !bIsOverridden) return -1;
+      if (!aIsOverridden && bIsOverridden) return 1;
+      
+      // Second, within same override type, prioritize recently updated
+      const aIsRecent = recentlyUpdated.has(a.permissionId);
+      const bIsRecent = recentlyUpdated.has(b.permissionId);
+      if (aIsRecent && !bIsRecent) return -1;
+      if (!aIsRecent && bIsRecent) return 1;
+      
+      return 0;
+    });
+    
     const startIndex = (currentPage - 1) * pageSize;
-    return filteredRows.slice(startIndex, startIndex + pageSize);
-  }, [currentPage, filteredRows, pageSize]);
+    return sorted.slice(startIndex, startIndex + pageSize);
+  }, [currentPage, filteredRows, pageSize, draftOverrides, recentlyUpdated]);
 
   const dirty = useMemo(() => {
     const currentEntries = Object.entries(draftOverrides);
@@ -151,9 +241,13 @@ export default function UserOverrides() {
     }));
   };
 
-  const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
+  const handleReset = () => {
+    setSearchInput('');
+    setAppliedSearchTerm('');
+    setModuleFilter('ALL');
     setCurrentPage(1);
+    // Focus back to search input after reset
+    setTimeout(() => searchInputRef.current?.focus(), 0);
   };
 
   const handleModuleChange = (value: string) => {
@@ -170,22 +264,64 @@ export default function UserOverrides() {
       return;
     }
 
-    await assignUserPermissionsMutation.mutateAsync({
-      userId,
-      data: {
-        permissions: rows.map((row) => ({
-          permissionId: row.permissionId,
-          overrideType: draftOverrides[row.permissionId] ?? 'INHERIT',
-        })),
-      },
-    });
+    try {
+      // Track which permissions were updated (using allRows to compare ALL permissions)
+      const updatedPermissionIds = new Set<string>();
+      allRows.forEach((row) => {
+        const oldOverride = savedOverrides[row.permissionId] ?? 'INHERIT';
+        const newOverride = draftOverrides[row.permissionId] ?? 'INHERIT';
+        if (oldOverride !== newOverride) {
+          updatedPermissionIds.add(row.permissionId);
+        }
+      });
 
-    setSavedOverrides(draftOverrides);
-    navigate(returnTo, { replace: true });
+      // Build request data
+      const permissionsToSend = allRows.map((row) => ({
+        permissionId: row.permissionId,
+        overrideType: draftOverrides[row.permissionId] ?? 'INHERIT',
+      }));
+
+      // DEBUG: Log the data being sent
+      console.log('[UserOverridesPage] Saving permissions:', {
+        userId,
+        totalRows: allRows.length,
+        totalPermissionsToSend: permissionsToSend.length,
+        updatedCount: updatedPermissionIds.size,
+        samplePermissions: permissionsToSend.slice(0, 5),
+        allPermissions: permissionsToSend,
+      });
+
+      // Save ALL permissions (not just filtered ones)
+      await assignUserPermissionsMutation.mutateAsync({
+        userId,
+        data: {
+          permissions: permissionsToSend,
+        },
+      });
+
+      setSavedOverrides(draftOverrides);
+      setRecentlyUpdated(updatedPermissionIds);
+      
+      // Invalidate React Query cache to refetch fresh data from database
+      // This will refetch all userPermissions queries for this specific user
+      await queryClient.invalidateQueries({
+        predicate: (query) => {
+          const queryKey = query.queryKey;
+          return Array.isArray(queryKey) && queryKey.includes('userPermissions') && queryKey.includes(userId);
+        },
+      });
+      
+      toast.success('Cập nhật quyền thành công');
+
+      // Clear recently updated highlight after 5 seconds
+      setTimeout(() => setRecentlyUpdated(new Set()), 5000);
+    } catch (error) {
+      toast.error('Cập nhật quyền thất bại, vui lòng thử lại');
+    }
   };
 
   const handleCancel = () => {
-    navigate(returnTo, { replace: true });
+    navigate('/users', { replace: true });
   };
 
   if (!userId) {
@@ -213,44 +349,63 @@ export default function UserOverrides() {
   }
 
   return (
-    <div className="p-10 max-w-7xl mx-auto w-full animate-in fade-in duration-500 font-inter">
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
-        <div>
-          <IamBreadcrumbs currentLabel="User Overrides" />
-          <h2 className="text-3xl font-black font-be-vietnam text-on-surface tracking-tight uppercase">{userName}</h2>
-          <div className="flex items-center gap-2 text-on-surface/40 text-xs font-bold uppercase tracking-widest mt-1">
-            <span className="bg-primary-brand/10 text-primary-brand px-2 py-0.5 rounded tracking-tighter">{overview?.effectiveCount ?? 0} effective permissions</span>
-            <span className="w-1 h-1 rounded-full bg-outline-variant"></span>
-            <span>ID: {userId}</span>
-          </div>
+    <div className=" max-w-7xl mx-auto w-full animate-in fade-in duration-500 font-inter">
+      <div className="mb-8">
+        <IamBreadcrumbs items={[{ label: 'System', to: '/dashboard' }, { label: 'User Management', to: '/users' }]} currentLabel="User Overrides" />
+        
+        <h2 className="text-3xl font-black font-be-vietnam text-on-surface tracking-tight uppercase">{userName}</h2>
+        <div className="flex items-center gap-2 text-on-surface/40 text-xs font-bold uppercase tracking-widest mt-1">
+          <span className="bg-primary-brand/10 text-primary-brand px-2 py-0.5 rounded tracking-tighter">{overview?.effectiveCount ?? 0} effective permissions</span>
+          <span className="w-1 h-1 rounded-full bg-outline-variant"></span>
+          <span>ID: {userId}</span>
+        </div>
+      </div>
 
-          <div className="mt-4 relative w-64">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface/30 text-sm">person_search</span>
-            <input
-              className="w-full pl-10 pr-4 py-2 bg-white ghost-border border-outline-variant/10 rounded-lg text-xs font-bold focus:ring-2 focus:ring-primary-brand/10 transition-all font-be-vietnam uppercase tracking-widest"
-              placeholder="Search permission..."
-              type="text"
-              value={searchTerm}
-              onChange={(event) => handleSearchChange(event.target.value)}
+      {/* Search & Filter Section */}
+      <div className="bg-white p-6 rounded-[32px] border border-outline-variant/10 shadow-[0px_20px_50px_rgba(0,0,0,0.04)] mb-8 space-y-5 transition-all duration-500">
+        {/* Row 1: Primary Search & Reset */}
+        <div className="flex flex-col md:flex-row gap-4 items-center">
+          <div className="flex-1 w-full group relative">
+            <SearchInput
+              ref={searchInputRef}
+              placeholder="Tìm kiếm quyền theo tên resource, action, permission..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low/40 border border-transparent rounded-2xl focus:outline-none focus:bg-white focus:border-primary-brand/30 focus:ring-4 focus:ring-primary-brand/5 transition-all duration-300 text-sm font-medium placeholder:text-on-surface/30"
             />
           </div>
+          <button
+            onClick={handleReset}
+            className="w-full md:w-auto px-6 py-3.5 flex items-center justify-center gap-2 rounded-2xl bg-surface-container-low text-on-surface/60 hover:bg-primary-brand/10 hover:text-primary-brand transition-all duration-300 group shadow-sm active:scale-95 font-bold text-sm"
+            title="Đặt lại bộ lọc"
+          >
+            <span className="material-symbols-outlined text-[20px] transition-transform duration-500 group-hover:rotate-180">restart_alt</span>
+            <span>Làm mới</span>
+          </button>
         </div>
 
-        <div className="flex flex-col gap-2 min-w-[240px]">
-          <label className="text-[10px] font-black text-on-surface/40 uppercase tracking-widest px-1 font-be-vietnam">Filter by Module</label>
-          <div className="relative">
-            <select
-              className="w-full appearance-none bg-white border border-outline-variant/10 rounded-lg px-4 py-2.5 text-sm font-bold text-on-surface focus:ring-2 focus:ring-primary-brand/10 transition-all cursor-pointer"
-              value={moduleFilter}
-              onChange={(event) => handleModuleChange(event.target.value)}
-            >
-              {availableModules.map((module) => (
-                <option key={module} value={module}>
-                  {module === 'ALL' ? 'All modules' : module}
-                </option>
-              ))}
-            </select>
-            <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface/30 pointer-events-none">unfold_more</span>
+        {/* Divider */}
+        <div className="h-px bg-outline-variant/5 w-full" />
+
+        {/* Row 2: Module Filter */}
+        <div className="relative group">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-on-surface/30 group-focus-within:text-primary-brand transition-colors duration-300">
+            <span className="material-symbols-outlined text-[20px]">filter_list</span>
+          </div>
+          <select
+            className="w-full pl-11 pr-4 py-3 bg-surface-container-low/40 border border-transparent rounded-xl focus:outline-none focus:bg-white focus:border-primary-brand/30 focus:ring-4 focus:ring-primary-brand/5 transition-all duration-300 text-sm font-bold appearance-none text-on-surface/70 cursor-pointer hover:bg-surface-container-low/60"
+            value={moduleFilter}
+            onChange={(event) => handleModuleChange(event.target.value)}
+          >
+            <option value="ALL">Tất cả modules</option>
+            {availableModules.filter((m) => m !== 'ALL').map((module) => (
+              <option key={module} value={module}>
+                {module}
+              </option>
+            ))}
+          </select>
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface/20">
+            <span className="material-symbols-outlined text-[18px]">expand_more</span>
           </div>
         </div>
       </div>

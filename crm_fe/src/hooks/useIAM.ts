@@ -142,19 +142,20 @@ export const useEffectivePermissions = (userId: string) => {
 };
 
 // User Permission hooks
-export const useUserPermissions = (userId: string) => {
+export const useUserPermissions = (userId: string, params?: { keyword?: string; moduleFilter?: string }) => {
   return useQuery({
-    queryKey: queryKeys.userPermissions(userId),
+    queryKey: queryKeys.userPermissions(userId, params),
     queryFn: async () => {
       try {
-        console.log('[useUserPermissions] Fetching permissions for userId:', userId);
-        const response = await userPermissionApi.getUserPermissions(userId);
+        console.log('[useUserPermissions] Fetching permissions for userId:', userId, 'with params:', params);
+        const response = await userPermissionApi.getUserPermissions(userId, params);
         const data = unwrapSuccessData<UserPermissionsOverview>(response);
         console.log('[useUserPermissions] Success:', data);
         return data;
       } catch (error: any) {
         console.error('[useUserPermissions] Error fetching user permissions:', {
           userId,
+          params,
           status: error?.response?.status,
           statusText: error?.response?.statusText,
           data: error?.response?.data,

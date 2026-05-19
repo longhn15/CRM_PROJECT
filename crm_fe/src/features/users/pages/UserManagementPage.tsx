@@ -540,7 +540,7 @@ export default function UserManagementPage() {
                   <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên đăng nhập</th>
                   <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Vai trò</th>
                   <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
+                  <th className="px-4 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/10">
@@ -576,7 +576,7 @@ export default function UserManagementPage() {
                         {getStatusLabel(user.status)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-10 py-4 text-right">
                       <ActionMenu
                         data={user}
                         actions={(() => {

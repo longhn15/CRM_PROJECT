@@ -64,7 +64,7 @@ export const queryKeys = {
   permissionsList: (params?: any) => [...queryKeys.permissions(), 'list', params],
   permissionDetail: (id: string) => [...queryKeys.permissions(), 'detail', id],
   permissionMatrix: () => [...queryKeys.permissions(), 'matrix'],
-  userPermissions: (userId: string) => [...queryKeys.iam(), 'userPermissions', userId],
+  userPermissions: (userId: string, params?: any) => [...queryKeys.iam(), 'userPermissions', userId, params],
 
   // Users
   users: () => [...queryKeys.iam(), 'users'],

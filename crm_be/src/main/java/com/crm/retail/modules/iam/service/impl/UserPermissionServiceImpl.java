@@ -1,5 +1,17 @@
 package com.crm.retail.modules.iam.service.impl;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.crm.retail.common.exception.AppException;
 import com.crm.retail.common.exception.ErrorCode;
 import com.crm.retail.common.util.SecurityUtils;
@@ -18,19 +30,8 @@ import com.crm.retail.modules.iam.service.PermissionEvaluationService;
 import com.crm.retail.modules.iam.service.UserPermissionService;
 import com.crm.retail.modules.user.entity.User;
 import com.crm.retail.modules.user.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +47,14 @@ public class UserPermissionServiceImpl implements UserPermissionService {
     @Override
     @Transactional
     public void assignPermissions(String userId, AssignUserPermissionsRequest request) {
+        // DEBUG: Log incoming request
+        System.out.println("[UserPermissionServiceImpl] === SAVE PERMISSIONS START ===");
+        System.out.println("[UserPermissionServiceImpl] userId: " + userId);
+        System.out.println("[UserPermissionServiceImpl] Total permissions in request: " + request.getPermissions().size());
+        request.getPermissions().forEach(item -> 
+            System.out.println("[UserPermissionServiceImpl] - permissionId: " + item.getPermissionId() + ", overrideType: " + item.getOverrideType())
+        );
+        
         // 1. Kiểm tra User tồn tại
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
@@ -87,6 +96,7 @@ public class UserPermissionServiceImpl implements UserPermissionService {
             }
 
             userPermissionRepository.deleteAll(toRemove);
+            System.out.println("[UserPermissionServiceImpl] Deleted " + toRemove.size() + " permissions");
         }
 
         // 4. Xử lý thêm và cập nhật
@@ -124,6 +134,11 @@ public class UserPermissionServiceImpl implements UserPermissionService {
 
         if (!toSave.isEmpty()) {
             userPermissionRepository.saveAll(toSave);
+            
+            System.out.println("[UserPermissionServiceImpl] Saved " + toSave.size() + " permissions");
+            toSave.forEach(up -> 
+                System.out.println("[UserPermissionServiceImpl] - permissionId: " + up.getPermission().getId() + ", overrideType: " + up.getOverrideType())
+            );
 
             // Audit logging for new and updated permissions
             String currentUsername = "System"; // TODO: Get actual username
@@ -148,6 +163,8 @@ public class UserPermissionServiceImpl implements UserPermissionService {
                 );
             }
         }
+        
+        System.out.println("[UserPermissionServiceImpl] === SAVE PERMISSIONS COMPLETE ===");
     }
 
     @Override
@@ -175,7 +192,6 @@ public class UserPermissionServiceImpl implements UserPermissionService {
 
         Set<String> effectivePermissions = permissionEvaluationService.getEffectivePermissions(userId);
         Set<String> inheritedPermissions = permissionEvaluationService.getInheritedPermissions(userId);
-        Map<String, String> overriddenPermissions = permissionEvaluationService.getOverriddenPermissions(userId);
 
         Map<String, List<String>> sourceRolesByPermission = new HashMap<>();
         if (user.getUserRoles() != null) {
@@ -233,6 +249,125 @@ public class UserPermissionServiceImpl implements UserPermissionService {
                 .inheritedCount(inheritedList.size())
                 .overriddenCount(overriddenList.size())
                 .effectiveCount(effectivePermissions.size())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserPermissionsResponse getUserPermissionOverview(String userId, String keyword, String moduleFilter) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        // Get all permissions from database, filtered by keyword and moduleFilter
+        List<Permission> allPermissions = permissionRepository.findAllByDeletedAtIsNull();
+        
+        // Apply keyword filter (search in resource name, action name, permission name, permission code)
+        if (keyword != null && !keyword.isEmpty()) {
+            String lowerKeyword = keyword.toLowerCase();
+            allPermissions = allPermissions.stream()
+                    .filter(p -> {
+                        String resourceName = p.getResource() != null ? p.getResource().getName().toLowerCase() : "";
+                        String actionName = p.getAction() != null ? p.getAction().getName().toLowerCase() : "";
+                        String permissionName = p.getName().toLowerCase();
+                        String permissionCode = p.getCode().toLowerCase();
+                        return resourceName.contains(lowerKeyword) 
+                            || actionName.contains(lowerKeyword)
+                            || permissionName.contains(lowerKeyword)
+                            || permissionCode.contains(lowerKeyword);
+                    })
+                    .collect(Collectors.toList());
+        }
+
+        // Apply moduleFilter
+        if (moduleFilter != null && !moduleFilter.isEmpty() && !moduleFilter.equals("ALL")) {
+            String finalModuleFilter = moduleFilter;
+            allPermissions = allPermissions.stream()
+                    .filter(p -> p.getResource() != null 
+                            && p.getResource().getModule() != null
+                            && p.getResource().getModule().getName().equals(finalModuleFilter))
+                    .collect(Collectors.toList());
+        }
+
+        // Get user's role-based inherited permissions
+        Set<String> inheritedPermissions = permissionEvaluationService.getInheritedPermissions(userId);
+        
+        // Get user's direct overrides from UserPermission table
+        List<UserPermission> userOverrides = userPermissionRepository.findByUserId(userId);
+        Map<String, OverrideType> overrideMap = userOverrides.stream()
+                .collect(Collectors.toMap(up -> up.getPermission().getId(), UserPermission::getOverrideType));
+
+        // Build source roles map
+        Map<String, List<String>> sourceRolesByPermission = new HashMap<>();
+        if (user.getUserRoles() != null) {
+            user.getUserRoles().stream()
+                    .filter(userRole -> userRole.getRole() != null)
+                    .forEach(userRole -> {
+                        String roleName = userRole.getRole().getName();
+                        if (userRole.getRole().getRolePermissions() != null) {
+                            userRole.getRole().getRolePermissions().stream()
+                                    .filter(rolePerm -> rolePerm.getPermission() != null)
+                                    .forEach(rolePerm -> {
+                                        String permissionCode = rolePerm.getPermission().getCode();
+                                        sourceRolesByPermission.computeIfAbsent(permissionCode, key -> new ArrayList<>())
+                                                .add(roleName);
+                                    });
+                        }
+                    });
+        }
+
+        // Build inherited and overridden lists from filtered permissions
+        List<UserPermissionsResponse.PermissionInfo> inheritedList = new ArrayList<>();
+        List<UserPermissionsResponse.PermissionOverrideInfo> overriddenList = new ArrayList<>();
+
+        for (Permission permission : allPermissions) {
+            OverrideType overrideType = overrideMap.get(permission.getId());
+            
+            // Check if permission is inherited from roles
+            boolean isInherited = inheritedPermissions.contains(permission.getCode());
+            
+            if (overrideType != null && overrideType != OverrideType.INHERIT) {
+                // This permission has a user override
+                overriddenList.add(UserPermissionsResponse.PermissionOverrideInfo.builder()
+                        .permissionId(permission.getId())
+                        .permissionCode(permission.getCode())
+                        .permissionName(permission.getName())
+                        .resourceName(permission.getResource() != null ? permission.getResource().getName() : null)
+                        .actionName(permission.getAction() != null ? permission.getAction().getName() : null)
+                        .overrideType(overrideType.name())
+                        .reason(null)
+                        .build());
+            } else if (isInherited) {
+                // This permission is inherited from roles
+                inheritedList.add(UserPermissionsResponse.PermissionInfo.builder()
+                        .permissionId(permission.getId())
+                        .permissionCode(permission.getCode())
+                        .permissionName(permission.getName())
+                        .resourceName(permission.getResource() != null ? permission.getResource().getName() : null)
+                        .actionName(permission.getAction() != null ? permission.getAction().getName() : null)
+                        .sourceRoles(sourceRolesByPermission.getOrDefault(permission.getCode(), Collections.emptyList()))
+                        .build());
+            } else {
+                // This permission is neither inherited nor overridden - add to inherited list as INHERIT type
+                inheritedList.add(UserPermissionsResponse.PermissionInfo.builder()
+                        .permissionId(permission.getId())
+                        .permissionCode(permission.getCode())
+                        .permissionName(permission.getName())
+                        .resourceName(permission.getResource() != null ? permission.getResource().getName() : null)
+                        .actionName(permission.getAction() != null ? permission.getAction().getName() : null)
+                        .sourceRoles(Collections.emptyList())
+                        .build());
+            }
+        }
+
+        return UserPermissionsResponse.builder()
+                .userId(user.getId())
+                .userName(user.getUsername())
+                .inheritedPermissions(inheritedList)
+                .overriddenPermissions(overriddenList)
+                .effectivePermissions(new ArrayList<>()) // Not needed for filtered view
+                .inheritedCount(inheritedList.size())
+                .overriddenCount(overriddenList.size())
+                .effectiveCount(inheritedList.size() + overriddenList.size())
                 .build();
     }
 }

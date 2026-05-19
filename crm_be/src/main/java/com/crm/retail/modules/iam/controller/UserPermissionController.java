@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.retail.common.response.ApiSuccessResponse;
@@ -37,8 +38,11 @@ public class UserPermissionController {
     @GetMapping("/{userId}/permissions")
     // TODO: Restore @PreAuthorize after granting USER_PERMISSION:READ to appropriate roles
     // @PreAuthorize("hasAuthority('USER_PERMISSION:READ')")
-    public ApiSuccessResponse<UserPermissionsResponse> getUserPermissions(@PathVariable String userId) {
-        UserPermissionsResponse response = userPermissionService.getUserPermissionOverview(userId);
+    public ApiSuccessResponse<UserPermissionsResponse> getUserPermissions(
+            @PathVariable String userId,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String moduleFilter) {
+        UserPermissionsResponse response = userPermissionService.getUserPermissionOverview(userId, keyword, moduleFilter);
         return ApiSuccessResponse.of(response, HttpStatus.OK, "Lấy thông tin quyền hiệu lực của người dùng thành công");
     }
 }

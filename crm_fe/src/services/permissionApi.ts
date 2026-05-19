@@ -165,9 +165,11 @@ export const auditApi = {
 
 // User Permission APIs
 export const userPermissionApi = {
-  // Get permissions assigned directly to user
-  getUserPermissions: async (userId: string): Promise<ApiResponse<UserPermissionsOverview>> => {
-    const response = await axiosInstance.get(`/users/${userId}/permissions`);
+  // Get permissions assigned directly to user with optional filtering
+  // When keyword/moduleFilter provided, backend returns all resources/actions matching filter
+  // including those with and without user overrides, so UI can show all permissionable items
+  getUserPermissions: async (userId: string, params?: { keyword?: string; moduleFilter?: string }): Promise<ApiResponse<UserPermissionsOverview>> => {
+    const response = await axiosInstance.get(`/users/${userId}/permissions`, { params });
     return response.data;
   },
 
