@@ -11,6 +11,7 @@ import com.crm.retail.modules.catalog.dto.response.BrandResponse;
 import com.crm.retail.modules.catalog.entity.Brand;
 import com.crm.retail.modules.catalog.mapper.BrandMapper;
 import com.crm.retail.modules.catalog.repository.BrandRepository;
+import com.crm.retail.modules.catalog.repository.ProductRepository;
 import com.crm.retail.modules.catalog.service.BrandService;
 import com.crm.retail.modules.catalog.specification.BrandSpecification;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class BrandServiceImpl implements BrandService {
 
     private final BrandRepository brandRepository;
     private final BrandMapper brandMapper;
+    private final ProductRepository productRepository;
 
     @Override
     @Transactional
@@ -124,6 +126,10 @@ public class BrandServiceImpl implements BrandService {
 
         if (brand.getDeletedAt() != null) {
             throw new AppException(ErrorCode.BRAND_ALREADY_DELETED);
+        }
+
+        if (productRepository.existsByBrandIdAndDeletedAtIsNull(id)) {
+            throw new AppException(ErrorCode.BRAND_HAS_PRODUCTS);
         }
 
         String timestamp = String.valueOf(System.currentTimeMillis());

@@ -371,15 +371,7 @@ export default function UserManagementPage() {
     }
   };
 
-  if (isLoading && !usersData) {
-    return (
-      <div className="p-8 lg:px-12 animate-in fade-in duration-500">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-on-surface/60">Đang tải...</div>
-        </div>
-      </div>
-    );
-  }
+
 
   return (
     <>
@@ -525,127 +517,152 @@ export default function UserManagementPage() {
             </div>
           </div>
 
-          {isFetching ? (
-            <div className="px-6 py-2 text-xs font-bold tracking-widest uppercase text-on-surface/40 border-b border-outline-variant/10 bg-surface-container-low/20">
-              Đang cập nhật danh sách...
-            </div>
-          ) : null}
+          <div className="bg-white rounded-3xl border border-outline-variant/20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col">
+            {isFetching && (
+              <div className="px-6 py-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-slate-400 border-b border-slate-100 bg-slate-50/50">
+                <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-primary-brand"></div>
+                <span>Đang tải dữ liệu...</span>
+              </div>
+            )}
 
-          <div className="overflow-x-auto pb-4">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-surface-container-low/50">
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Họ tên</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Email</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên đăng nhập</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Vai trò</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
-                  <th className="px-4 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/10">
-                {users.map((user: User) => (
-                  <tr key={user.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary-brand/10 flex items-center justify-center text-sm font-bold text-primary-brand">
-                          {user.fullName.charAt(0).toUpperCase()}
-                        </div>
-                        <span className="text-sm font-bold text-on-surface whitespace-nowrap">{user.fullName}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-on-surface/70">
-                      <div className="whitespace-nowrap" title={user.email}>{user.email}</div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-on-surface/70 whitespace-nowrap">{user.username}</td>
-                    <td className="px-6 py-4 text-sm text-on-surface/70">
-                      <div className="flex flex-wrap gap-1">
-                        {user.roleNames.length > 0 ? (
-                          user.roleNames.map((role, idx) => (
-                            <span key={idx} className="whitespace-nowrap px-2 py-0.5 bg-surface-container-low rounded text-[10px] font-medium">
-                              {role}
+            {isLoading && !usersData ? (
+              <div className="flex justify-center items-center py-24">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
+              </div>
+            ) : users.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-24 gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-primary-brand/10 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-primary-brand text-[32px]">
+                    group
+                  </span>
+                </div>
+                <div className="text-center space-y-1">
+                  <p className="text-base font-bold text-on-surface">Không tìm thấy người dùng nào</p>
+                  <p className="text-sm text-on-surface/50">
+                    Thử thay đổi bộ lọc hoặc tạo tài khoản mới.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto pb-4">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-surface-container-low/50">
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Họ tên</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Email</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên đăng nhập</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Vai trò</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
+                        <th className="px-4 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant/10">
+                      {users.map((user: User) => (
+                        <tr key={user.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-primary-brand/10 flex items-center justify-center text-sm font-bold text-primary-brand">
+                                {user.fullName.charAt(0).toUpperCase()}
+                              </div>
+                              <span className="text-sm font-bold text-on-surface whitespace-nowrap">{user.fullName}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-on-surface/70">
+                            <div className="whitespace-nowrap" title={user.email}>{user.email}</div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-on-surface/70 whitespace-nowrap">{user.username}</td>
+                          <td className="px-6 py-4 text-sm text-on-surface/70">
+                            <div className="flex flex-wrap gap-1">
+                              {user.roleNames.length > 0 ? (
+                                user.roleNames.map((role, idx) => (
+                                  <span key={idx} className="whitespace-nowrap px-2 py-0.5 bg-surface-container-low rounded text-[10px] font-medium">
+                                    {role}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-on-surface/40 italic text-xs">Chưa phân vai trò</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(user.status)}`}>
+                              {getStatusLabel(user.status)}
                             </span>
-                          ))
-                        ) : (
-                          <span className="text-on-surface/40 italic text-xs">Chưa phân vai trò</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(user.status)}`}>
-                        {getStatusLabel(user.status)}
-                      </span>
-                    </td>
-                    <td className="px-10 py-4 text-right">
-                      <ActionMenu
-                        data={user}
-                        actions={(() => {
-                          if (user.status === 'DELETED') {
-                            return [
-                              {
-                                label: 'Khôi phục tài khoản',
-                                icon: <RotateCcw className="w-4 h-4" />,
-                                onClick: (u) => handleOpenRestore(u),
-                                color: 'success',
-                              },
-                            ];
-                          }
+                          </td>
+                          <td className="px-10 py-4 text-right">
+                            <ActionMenu
+                              data={user}
+                              actions={(() => {
+                                if (user.status === 'DELETED') {
+                                  return [
+                                    {
+                                      label: 'Khôi phục tài khoản',
+                                      icon: <RotateCcw className="w-4 h-4" />,
+                                      onClick: (u) => handleOpenRestore(u),
+                                      color: 'success',
+                                    },
+                                  ];
+                                }
 
-                          const actions: MenuAction[] = [
-                            {
-                              label: 'Xem chi tiết',
-                              icon: <Eye className="w-4 h-4" />,
-                              onClick: (u) => handleOpenView(u),
-                              color: 'default',
-                            },
-                            {
-                              label: 'Chỉnh sửa thông tin',
-                              icon: <Edit className="w-4 h-4" />,
-                              onClick: (u) => handleOpenEdit(u),
-                              color: 'info',
-                            },
-                            {
-                              label: 'Phân quyền nâng cao',
-                              icon: <ShieldCheck className="w-4 h-4" />,
-                              onClick: (u) => navigate(`/iam/users/${u.id}/overrides`),
-                              color: 'default',
-                            },
-                          ];
+                                const actions: MenuAction[] = [
+                                  {
+                                    label: 'Xem chi tiết',
+                                    icon: <Eye className="w-4 h-4" />,
+                                    onClick: (u) => handleOpenView(u),
+                                    color: 'default',
+                                  },
+                                  {
+                                    label: 'Chỉnh sửa thông tin',
+                                    icon: <Edit className="w-4 h-4" />,
+                                    onClick: (u) => handleOpenEdit(u),
+                                    color: 'info',
+                                  },
+                                  {
+                                    label: 'Phân quyền nâng cao',
+                                    icon: <ShieldCheck className="w-4 h-4" />,
+                                    onClick: (u) => navigate(`/iam/users/${u.id}/overrides`),
+                                    color: 'default',
+                                  },
+                                ];
 
-                          if (user.status === 'PENDING_VERIFICATION') {
-                            actions.push({
-                              label: 'Gửi lại email kích hoạt',
-                              icon: <Mail className="w-4 h-4" />,
-                              onClick: (u) => handleResendEmail(u),
-                              color: 'warning',
-                            });
-                          }
+                                if (user.status === 'PENDING_VERIFICATION') {
+                                  actions.push({
+                                    label: 'Gửi lại email kích hoạt',
+                                    icon: <Mail className="w-4 h-4" />,
+                                    onClick: (u) => handleResendEmail(u),
+                                    color: 'warning',
+                                  });
+                                }
 
-                          actions.push({
-                            label: 'Xóa tài khoản',
-                            icon: <Trash2 className="w-4 h-4" />,
-                            onClick: (u) => handleOpenDelete(u),
-                            color: 'error',
-                          });
+                                actions.push({
+                                  label: 'Xóa tài khoản',
+                                  icon: <Trash2 className="w-4 h-4" />,
+                                  onClick: (u) => handleOpenDelete(u),
+                                  color: 'error',
+                                });
 
-                          return actions;
-                        })()}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                                return actions;
+                              })()}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
 
-          <div className="p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
-            <Pagination
-              currentPage={page}
-              pageSize={size}
-              totalPage={totalPages}
-              totalElements={totalFilteredUsers}
-              handlePagination={setPage}
-            />
+                <div className="p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
+                  <Pagination
+                    currentPage={page}
+                    pageSize={size}
+                    totalPage={totalPages}
+                    totalElements={totalFilteredUsers}
+                    handlePagination={setPage}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

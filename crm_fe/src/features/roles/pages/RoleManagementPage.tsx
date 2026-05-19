@@ -82,15 +82,7 @@ export default function RoleManagement() {
     setRoleToDelete(null);
   };
 
-  if (isLoading) {
-    return (
-      <div className="p-8 lg:px-12 animate-in fade-in duration-500">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-on-surface/60">Đang tải...</div>
-        </div>
-      </div>
-    );
-  }
+
 
   if (error) {
     return (
@@ -187,64 +179,86 @@ export default function RoleManagement() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-surface-container-low/50">
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên vai trò</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Mô tả</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
-                  <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/10">
-                {visibleRoles.map((role) => (
-                  <tr key={role.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-4">
-                        <div className={`h-2 w-2 rounded-full ${role.status === 'ACTIVE' ? 'bg-primary-brand' : 'bg-on-surface/20'}`} />
-                        <span className="text-sm font-bold text-on-surface">{role.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm truncate text-on-surface/60 max-w-md">{role.description || 'Không có mô tả'}</td>
-                    <td className="px-6 py-4">
-                      <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${role.status === 'ACTIVE' ? 'bg-tertiary-container/10 text-tertiary-container' : 'bg-on-surface/5 text-on-surface/40'}`}>
-                        {role.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-all rounded-lg text-primary-brand hover:bg-primary-brand/5"
-                          onClick={() => openPermissionEditor(role)}
-                          type="button"
-                        >
-                          <span className="text-[18px] material-symbols-outlined">verified_user</span>
-                          Edit Permissions
-                        </button>
-                        <button
-                          className="p-1.5 transition-colors text-on-surface/30 hover:text-error-brand"
-                          onClick={() => setRoleToDelete({ id: role.id, name: role.name })}
-                          type="button"
-                        >
-                          <span className="text-[18px] material-symbols-outlined">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {isLoading ? (
+            <div className="flex justify-center items-center py-24">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
+            </div>
+          ) : visibleRoles.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-primary-brand/10 flex items-center justify-center">
+                <span className="material-symbols-outlined text-primary-brand text-[32px]">
+                  admin_panel_settings
+                </span>
+              </div>
+              <div className="text-center space-y-1">
+                <p className="text-base font-bold text-on-surface">Không tìm thấy vai trò nào</p>
+                <p className="text-sm text-on-surface/50">
+                  Thử thay đổi bộ lọc hoặc tạo vai trò mới.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-surface-container-low/50">
+                      <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên vai trò</th>
+                      <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Mô tả</th>
+                      <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
+                      <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant/10">
+                    {visibleRoles.map((role) => (
+                      <tr key={role.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-4">
+                            <div className={`h-2 w-2 rounded-full ${role.status === 'ACTIVE' ? 'bg-primary-brand' : 'bg-on-surface/20'}`} />
+                            <span className="text-sm font-bold text-on-surface">{role.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm truncate text-on-surface/60 max-w-md">{role.description || 'Không có mô tả'}</td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${role.status === 'ACTIVE' ? 'bg-tertiary-container/10 text-tertiary-container' : 'bg-on-surface/5 text-on-surface/40'}`}>
+                            {role.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              className="flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase transition-all rounded-lg text-primary-brand hover:bg-primary-brand/5"
+                              onClick={() => openPermissionEditor(role)}
+                              type="button"
+                            >
+                              <span className="text-[18px] material-symbols-outlined">verified_user</span>
+                              Edit Permissions
+                            </button>
+                            <button
+                              className="p-1.5 transition-colors text-on-surface/30 hover:text-error-brand"
+                              onClick={() => setRoleToDelete({ id: role.id, name: role.name })}
+                              type="button"
+                            >
+                              <span className="text-[18px] material-symbols-outlined">delete</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          <div className="flex items-center justify-between p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
-            <span className="text-[11px] font-bold tracking-wide uppercase text-on-surface/40">
-              Hiển thị {visibleRoles.length} trên tổng số {roleList.length} vai trò
-            </span>
-            <span className="text-[11px] font-bold tracking-wide uppercase text-on-surface/40">
-              {activeRoleCount} active, {inactiveRoleCount} inactive
-            </span>
-          </div>
+              <div className="flex items-center justify-between p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
+                <span className="text-[11px] font-bold tracking-wide uppercase text-on-surface/40">
+                  Hiển thị {visibleRoles.length} trên tổng số {roleList.length} vai trò
+                </span>
+                <span className="text-[11px] font-bold tracking-wide uppercase text-on-surface/40">
+                  {activeRoleCount} active, {inactiveRoleCount} inactive
+                </span>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-start gap-4 p-5 border rounded-2xl bg-surface-container-high/20 border-outline-variant/10 shadow-sm">

@@ -12,6 +12,7 @@ import com.crm.retail.modules.catalog.dto.response.CategoryResponse;
 import com.crm.retail.modules.catalog.entity.Category;
 import com.crm.retail.modules.catalog.mapper.CategoryMapper;
 import com.crm.retail.modules.catalog.repository.CategoryRepository;
+import com.crm.retail.modules.catalog.repository.ProductRepository;
 import com.crm.retail.modules.catalog.service.CategoryService;
 import com.crm.retail.modules.catalog.specification.CategorySpecification;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
+    private final ProductRepository productRepository;
 
     @Override
     @Transactional
@@ -103,6 +105,14 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.List<CategoryResponse> getActiveCategories() {
+        return categoryRepository.findAllByStatusAndDeletedAtIsNull(com.crm.retail.modules.catalog.constant.CategoryStatus.ACTIVE).stream()
+                .map(categoryMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public java.util.List<CategoryResponse> getParentCategories() {
         return categoryRepository.findAllParentCategories().stream()
                 .map(categoryMapper::toResponse)
@@ -154,6 +164,10 @@ public class CategoryServiceImpl implements CategoryService {
 
         if (categoryRepository.existsByParentIdAndDeletedAtIsNull(id)) {
             throw new AppException(ErrorCode.CATEGORY_HAS_CHILDREN);
+        }
+
+        if (productRepository.existsByCategoryIdAndDeletedAtIsNull(id)) {
+            throw new AppException(ErrorCode.CATEGORY_HAS_PRODUCTS);
         }
 
         String timestamp = String.valueOf(System.currentTimeMillis());

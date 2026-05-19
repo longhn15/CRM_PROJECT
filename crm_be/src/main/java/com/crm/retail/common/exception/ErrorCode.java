@@ -98,18 +98,36 @@ public enum ErrorCode {
     CATEGORY_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_CAT_003", "Danh mục đã bị xóa"),
     CATEGORY_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_CAT_004", "Danh mục chưa bị xóa, không thể khôi phục"),
     CATEGORY_HAS_CHILDREN(HttpStatus.BAD_REQUEST, "CATALOG_CAT_005", "Danh mục vẫn còn danh mục con, không thể xóa"),
+    CATEGORY_HAS_PRODUCTS(HttpStatus.BAD_REQUEST, "CATALOG_CAT_006", "Danh mục vẫn còn sản phẩm, không thể xóa"),
 
     // Catalog - Unit
     UNIT_CODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_UNIT_001", "Mã đơn vị tính đã tồn tại trong hệ thống"),
     UNIT_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_UNIT_002", "Không tìm thấy đơn vị tính"),
     UNIT_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_UNIT_003", "Đơn vị tính đã bị xóa"),
     UNIT_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_UNIT_004", "Đơn vị tính chưa bị xóa, không thể khôi phục"),
+    UNIT_HAS_PRODUCTS(HttpStatus.BAD_REQUEST, "CATALOG_UNIT_005", "Đơn vị tính vẫn còn sản phẩm, không thể xóa"),
 
     // Catalog - Brand
     BRAND_CODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_BRAND_001", "Mã thương hiệu đã tồn tại trong hệ thống"),
     BRAND_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_BRAND_002", "Không tìm thấy thương hiệu"),
     BRAND_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_BRAND_003", "Thương hiệu đã bị xóa"),
-    BRAND_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_BRAND_004", "Thương hiệu chưa bị xóa, không thể khôi phục");
+    BRAND_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_BRAND_004", "Thương hiệu chưa bị xóa, không thể khôi phục"),
+    BRAND_HAS_PRODUCTS(HttpStatus.BAD_REQUEST, "CATALOG_BRAND_005", "Thương hiệu vẫn còn sản phẩm, không thể xóa"),
+
+    // Catalog - Product
+    PRODUCT_CODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_PRODUCT_001", "Mã sản phẩm đã tồn tại trong hệ thống"),
+    PRODUCT_BARCODE_DUPLICATED(HttpStatus.CONFLICT, "CATALOG_PRODUCT_002", "Mã vạch đã tồn tại trong hệ thống"),
+    PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_PRODUCT_003", "Không tìm thấy sản phẩm"),
+    PRODUCT_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_PRODUCT_004", "Sản phẩm đã bị xóa"),
+    PRODUCT_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_PRODUCT_005", "Sản phẩm chưa bị xóa, không thể khôi phục"),
+
+    // Media
+    FILE_FORMAT_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "MEDIA_001", "Định dạng file hoặc MIME type không được hỗ trợ"),
+    FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "MEDIA_002", "Tải file lên hệ thống thất bại"),
+    MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "MEDIA_003", "Không tìm thấy file phương tiện"),
+    MEDIA_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "MEDIA_004", "File phương tiện đã bị xóa"),
+    MEDIA_NOT_DELETED(HttpStatus.BAD_REQUEST, "MEDIA_005", "File phương tiện chưa bị xóa, không thể khôi phục"),
+    FILE_TOO_LARGE(HttpStatus.BAD_REQUEST, "MEDIA_006", "Kích thước file vượt quá giới hạn cho phép");
 
     private final HttpStatus httpStatus;
     private final String code;

@@ -24,6 +24,7 @@ export const queryKeys = {
   categoryDetail: (id: string) => [...queryKeys.categories(), 'detail', id],
   categoriesCounts: () => [...queryKeys.categories(), 'counts'],
   categoriesParents: () => [...queryKeys.categories(), 'parents'],
+  categoriesActive: () => [...queryKeys.categories(), 'active'],
   
   // Units
   units: () => [...queryKeys.catalog(), 'units'],

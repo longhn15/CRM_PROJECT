@@ -13,7 +13,7 @@ CREATE TABLE categories (
     deleted_by VARCHAR(36),
     
     CONSTRAINT fk_category_parent FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE INDEX idx_categories_code ON categories(code);
 CREATE INDEX idx_categories_parent_id ON categories(parent_id);

@@ -446,9 +446,11 @@ export default function PermissionManagementPage() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-4 text-center text-gray-500"
+                    className="px-6 py-12 text-center text-gray-500"
                   >
-                    Đang tải...
+                    <div className="flex justify-center items-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
+                    </div>
                   </td>
                 </tr>
               ) : permissions.length === 0 ? (

@@ -330,10 +330,9 @@ export default function ModuleManagementPage() {
               <tbody className="divide-y divide-gray-200">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
-                      <div className="flex items-center justify-center gap-2">
-                        <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                        Đang tải dữ liệu...
+                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                      <div className="flex justify-center items-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
                       </div>
                     </td>
                   </tr>

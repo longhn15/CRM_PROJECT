@@ -328,15 +328,7 @@ export default function UserOverrides() {
     return <Navigate to="/iam/roles" replace />;
   }
 
-  if (isLoading) {
-    return (
-      <div className="p-10 max-w-7xl mx-auto w-full animate-in fade-in duration-500 font-inter">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-on-surface/60">Đang tải quyền người dùng...</div>
-        </div>
-      </div>
-    );
-  }
+
 
   if (error) {
     return (
@@ -430,86 +422,94 @@ export default function UserOverrides() {
           </div>
         </div>
 
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-surface-container-high/20 border-b border-outline-variant/10">
-              <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest font-be-vietnam">Resource</th>
-              <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest font-be-vietnam">Action</th>
-              <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest text-center font-be-vietnam">Role Perm</th>
-              <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest text-center w-80 font-be-vietnam">User Override</th>
-              <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest text-right font-be-vietnam">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant/5">
-            {paginatedRows.map((row) => {
-              const currentOverride = draftOverrides[row.permissionId] ?? 'INHERIT';
-
-              return (
-                <tr key={row.permissionId} className={`${currentOverride !== 'INHERIT' ? 'bg-primary-brand/[0.01]' : ''} hover:bg-surface-base transition-colors group`}>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="material-symbols-outlined text-on-surface/20 bg-surface-base p-1.5 rounded text-lg">
-                        {row.resourceName.toLowerCase().includes('invoice') ? 'description' : 'shopping_cart'}
-                      </span>
-                      <div>
-                        <div className="text-sm font-bold text-on-surface">{row.resourceName}</div>
-                        <div className="text-[10px] text-on-surface/30 font-medium">{row.permissionName}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="px-2 py-0.5 bg-surface-base text-on-surface/50 text-[10px] font-bold rounded uppercase font-be-vietnam">{row.actionName}</span>
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className={`inline-flex items-center justify-center w-5 h-5 rounded-md border-2 border-outline-variant/20 bg-surface-base ${row.overrideType === 'INHERIT' ? 'text-primary-brand' : 'text-transparent'}`}>
-                      <span className="material-symbols-outlined text-[14px] font-black">check</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex justify-center">
-                      <div className="inline-flex p-1 bg-surface-container-low rounded-xl ghost-border border-outline-variant/10">
-                        {(['INHERIT', 'ALLOW', 'DENY'] as OverrideType[]).map((option) => (
-                          <button
-                            key={option}
-                            className={`px-4 py-1 text-[10px] font-bold uppercase rounded-lg transition-all font-be-vietnam tracking-widest ${currentOverride === option
-                                ? option === 'ALLOW'
-                                  ? 'bg-primary-brand text-white shadow-sm'
-                                  : option === 'DENY'
-                                    ? 'bg-error-brand text-white shadow-sm'
-                                    : 'bg-white text-on-surface shadow-sm border border-outline-variant/10'
-                                : 'text-on-surface/30 hover:text-on-surface'
-                              }`}
-                            onClick={() => updateOverride(row.permissionId, option)}
-                            type="button"
-                          >
-                            {option === 'INHERIT' ? 'Kế thừa' : option === 'ALLOW' ? 'Cho phép' : 'Từ chối'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[9px] font-bold rounded uppercase font-be-vietnam tracking-widest ${currentOverride === 'INHERIT' ? 'bg-on-surface/5 text-on-surface/40' : 'bg-primary-brand/10 text-primary-brand ring-1 ring-primary-brand/20'
-                      }`}>
-                      <span className="material-symbols-outlined text-[12px]">{currentOverride === 'INHERIT' ? 'link' : 'edit_note'}</span>
-                      {currentOverride === 'INHERIT' ? 'Kế thừa' : 'Ghi đè'}
-                    </span>
-                  </td>
+        {isLoading ? (
+          <div className="flex justify-center items-center py-24">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
+          </div>
+        ) : (
+          <>
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-surface-container-high/20 border-b border-outline-variant/10">
+                  <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest font-be-vietnam">Resource</th>
+                  <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest font-be-vietnam">Action</th>
+                  <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest text-center font-be-vietnam">Role Perm</th>
+                  <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest text-center w-80 font-be-vietnam">User Override</th>
+                  <th className="px-6 py-4 text-[10px] font-black text-on-surface/40 uppercase tracking-widest text-right font-be-vietnam">Status</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody className="divide-y divide-outline-variant/5">
+                {paginatedRows.map((row) => {
+                  const currentOverride = draftOverrides[row.permissionId] ?? 'INHERIT';
 
-        <div className="border-t border-outline-variant/10 bg-white">
-          <Pagination
-            currentPage={currentPage}
-            pageSize={pageSize}
-            totalPage={totalPages}
-            totalElements={filteredRows.length}
-            handlePagination={handlePagination}
-          />
-        </div>
+                  return (
+                    <tr key={row.permissionId} className={`${currentOverride !== 'INHERIT' ? 'bg-primary-brand/[0.01]' : ''} hover:bg-surface-base transition-colors group`}>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <span className="material-symbols-outlined text-on-surface/20 bg-surface-base p-1.5 rounded text-lg">
+                            {row.resourceName.toLowerCase().includes('invoice') ? 'description' : 'shopping_cart'}
+                          </span>
+                          <div>
+                            <div className="text-sm font-bold text-on-surface">{row.resourceName}</div>
+                            <div className="text-[10px] text-on-surface/30 font-medium">{row.permissionName}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="px-2 py-0.5 bg-surface-base text-on-surface/50 text-[10px] font-bold rounded uppercase font-be-vietnam">{row.actionName}</span>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <div className={`inline-flex items-center justify-center w-5 h-5 rounded-md border-2 border-outline-variant/20 bg-surface-base ${row.overrideType === 'INHERIT' ? 'text-primary-brand' : 'text-transparent'}`}>
+                          <span className="material-symbols-outlined text-[14px] font-black">check</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex justify-center">
+                          <div className="inline-flex p-1 bg-surface-container-low rounded-xl ghost-border border-outline-variant/10">
+                            {(['INHERIT', 'ALLOW', 'DENY'] as OverrideType[]).map((option) => (
+                              <button
+                                key={option}
+                                className={`px-4 py-1 text-[10px] font-bold uppercase rounded-lg transition-all font-be-vietnam tracking-widest ${currentOverride === option
+                                    ? option === 'ALLOW'
+                                      ? 'bg-primary-brand text-white shadow-sm'
+                                      : option === 'DENY'
+                                        ? 'bg-error-brand text-white shadow-sm'
+                                        : 'bg-white text-on-surface shadow-sm border border-outline-variant/10'
+                                    : 'text-on-surface/30 hover:text-on-surface'
+                                  }`}
+                                onClick={() => updateOverride(row.permissionId, option)}
+                                type="button"
+                              >
+                                {option === 'INHERIT' ? 'Kế thừa' : option === 'ALLOW' ? 'Cho phép' : 'Từ chối'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[9px] font-bold rounded uppercase font-be-vietnam tracking-widest ${currentOverride === 'INHERIT' ? 'bg-on-surface/5 text-on-surface/40' : 'bg-primary-brand/10 text-primary-brand ring-1 ring-primary-brand/20'
+                          }`}>
+                          <span className="material-symbols-outlined text-[12px]">{currentOverride === 'INHERIT' ? 'link' : 'edit_note'}</span>
+                          {currentOverride === 'INHERIT' ? 'Kế thừa' : 'Ghi đè'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div className="border-t border-outline-variant/10 bg-white">
+              <Pagination
+                currentPage={currentPage}
+                pageSize={pageSize}
+                totalPage={totalPages}
+                totalElements={filteredRows.length}
+                handlePagination={handlePagination}
+              />
+            </div>
+          </>
+        )}
 
         <div className="p-6 bg-surface-container-low/20 flex flex-col md:flex-row items-center justify-between gap-6 border-t border-outline-variant/10">
           <div className="text-[11px] text-on-surface/40 font-bold uppercase tracking-widest flex items-center gap-2 font-be-vietnam">

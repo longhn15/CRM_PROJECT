@@ -8,6 +8,7 @@ export interface MenuAction {
   icon?: React.ReactNode;
   onClick: (data: any) => void;
   color?: 'error' | 'success' | 'info' | 'warning' | 'default';
+  disabled?: boolean;
 }
 
 interface ActionMenuProps {
@@ -119,14 +120,17 @@ const ActionMenu: React.FC<ActionMenuProps> = ({ actions, data }) => {
                 {actions.map((action, index) => (
                   <button
                     key={index}
+                    disabled={action.disabled}
                     onClick={(e) => {
                       e.stopPropagation();
                       action.onClick(data);
                       setIsOpen(false);
                     }}
-                    className={`w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-[13px] font-bold tracking-tight transition-all duration-200 group ${getColorClasses(
-                      action.color
-                    )}`}
+                    className={`w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-[13px] font-bold tracking-tight transition-all duration-200 group ${
+                      action.disabled
+                        ? 'opacity-40 cursor-not-allowed text-on-surface/40'
+                        : getColorClasses(action.color)
+                    }`}
                     type="button"
                   >
                     {action.icon && (

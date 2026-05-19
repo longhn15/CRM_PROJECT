@@ -109,6 +109,48 @@ export interface BrandListResponse {
   totalPages: number;
   last: boolean;
 }
+export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'DISCONTINUED' | 'DELETED';
 
+export interface Product {
+  id: string;
+  code: string;
+  barcode?: string;
+  name: string;
+  description?: string;
+  status: ProductStatus;
+  categoryId?: string;
+  category?: { id: string; name: string };
+  brandId?: string;
+  brand?: { id: string; name: string };
+  unitId?: string;
+  unit?: { id: string; name: string };
+  media?: Array<{ id: string; url: string; resourceType: string }>;
+  createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  deletedAt?: string;
+  deletedBy?: string;
+}
 
+export interface CreateProductRequest {
+  code: string;
+  name: string;
+  description?: string;
+  status?: ProductStatus;
+  categoryId?: string;
+  brandId?: string;
+  unitId?: string;
+  barcode?: string;
+  mediaIds?: string[];
+}
+
+export interface ProductListResponse {
+  content: Product[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
+}
 

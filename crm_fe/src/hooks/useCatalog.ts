@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../services/query/queryKeys';
-import { categoryApi, unitApi, brandApi } from '../services/catalogApi';
-import { CreateCategoryRequest, UpdateCategoryRequest, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest } from '../types/catalog';
+import { categoryApi, unitApi, brandApi, productApi } from '../services/catalogApi';
+import { CreateCategoryRequest, UpdateCategoryRequest, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest, CreateProductRequest } from '../types/catalog';
 import toast from 'react-hot-toast';
 
 export const useCategorySearch = (params: { keyword?: string; status?: string; parentId?: string; page?: number; size?: number; includeDeleted?: boolean }) => {
@@ -25,6 +25,14 @@ export const useParentCategories = () => {
   return useQuery({
     queryKey: queryKeys.categoriesParents(),
     queryFn: () => categoryApi.getParentCategories(),
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+export const useActiveCategories = () => {
+  return useQuery({
+    queryKey: queryKeys.categoriesActive(),
+    queryFn: () => categoryApi.getActiveCategories(),
     staleTime: 1000 * 60 * 5,
   });
 };
@@ -166,6 +174,14 @@ export const useRestoreUnit = () => {
   });
 };
 
+export const useAllUnits = () => {
+  return useQuery({
+    queryKey: [...queryKeys.units(), 'all'],
+    queryFn: () => unitApi.getAllUnits(),
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
 export const useBrandSearch = (params: { keyword?: string; status?: string; page?: number; size?: number; includeDeleted?: boolean }) => {
   return useQuery({
     queryKey: queryKeys.brandsList(params),
@@ -239,5 +255,100 @@ export const useRestoreBrand = () => {
   });
 };
 
+export const useAllBrands = () => {
+  return useQuery({
+    queryKey: [...queryKeys.brands(), 'all'],
+    queryFn: () => brandApi.getAllBrands(),
+    staleTime: 1000 * 60 * 5,
+  });
+};
+export const useCreateProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateProductRequest) => productApi.createProduct(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      toast.success('Tạo sản phẩm thành công');
+    },
+    onError: (error: any) => {
+      if (error?.response?.data?.errors) return;
+      const message = error.response?.data?.message || 'Lỗi khi tạo sản phẩm';
+      toast.error(message);
+    },
+  });
+};
 
+export const useProductSearch = (params: {
+  keyword?: string;
+  status?: string;
+  categoryId?: string;
+  brandId?: string;
+  page?: number;
+  size?: number;
+  includeDeleted?: boolean;
+}) => {
+  return useQuery({
+    queryKey: queryKeys.productsList(params),
+    queryFn: () => productApi.searchProducts(params),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+export const useProductDetail = (productId: string, enabled = true) => {
+  return useQuery({
+    queryKey: queryKeys.productDetail(productId),
+    queryFn: () => productApi.getProductById(productId),
+    enabled: !!productId && enabled,
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+export const useUpdateProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { productId: string; data: any }) =>
+      productApi.updateProduct(payload.productId, payload.data),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(variables.productId) });
+      toast.success('Cập nhật sản phẩm thành công');
+    },
+    onError: (error: any) => {
+      if (error?.response?.data?.errors) return;
+      const message = error.response?.data?.message || 'Lỗi khi cập nhật sản phẩm';
+      toast.error(message);
+    },
+  });
+};
+
+export const useDeleteProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (productId: string) => productApi.deleteProduct(productId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      toast.success('Xóa sản phẩm thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi xóa sản phẩm';
+      toast.error(message);
+    },
+  });
+};
+
+export const useRestoreProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (productId: string) => productApi.restoreProduct(productId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      toast.success('Khôi phục sản phẩm thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi khôi phục sản phẩm';
+      toast.error(message);
+    },
+  });
+};
 

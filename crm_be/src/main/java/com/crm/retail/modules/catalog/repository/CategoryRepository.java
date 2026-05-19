@@ -15,6 +15,8 @@ public interface CategoryRepository extends JpaRepository<Category, String>, Jpa
     boolean existsByParentIdAndDeletedAtIsNull(String parentId);
     @EntityGraph(attributePaths = {"parent"})
     List<Category> findAllByDeletedAtIsNull();
+    @EntityGraph(attributePaths = {"parent"})
+    List<Category> findAllByStatusAndDeletedAtIsNull(com.crm.retail.modules.catalog.constant.CategoryStatus status);
     long countByDeletedAtIsNull();
     long countByDeletedAtIsNotNull();
     long countByStatusAndDeletedAtIsNull(com.crm.retail.modules.catalog.constant.CategoryStatus status);

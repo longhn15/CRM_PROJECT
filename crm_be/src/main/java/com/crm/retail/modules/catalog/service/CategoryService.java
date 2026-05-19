@@ -14,6 +14,7 @@ public interface CategoryService {
     CategoryResponse updateCategory(String id, UpdateCategoryRequest request);
     CategoryResponse getCategoryById(String id);
     List<CategoryResponse> getAllCategories();
+    List<CategoryResponse> getActiveCategories();
     Page<CategoryResponse> searchCategories(CategorySearchRequest request);
     void softDeleteCategory(String id);
     CategoryResponse restoreCategory(String id);

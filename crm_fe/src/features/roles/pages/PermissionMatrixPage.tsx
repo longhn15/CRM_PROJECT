@@ -156,15 +156,7 @@ export default function PermissionMatrix() {
     return <Navigate to="/iam/roles" replace />;
   }
 
-  if (matrixLoading || roleLoading) {
-    return (
-      <div className="p-8 max-w-7xl mx-auto w-full animate-in fade-in duration-500 font-inter">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-on-surface/60">Đang tải ma trận quyền...</div>
-        </div>
-      </div>
-    );
-  }
+
 
   if (matrixError || roleError) {
     return (
@@ -250,68 +242,74 @@ export default function PermissionMatrix() {
           </div>
         </div>
 
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-white border-b border-outline-variant/10">
-              <th className="px-6 py-4 w-[40%]">
-                <div className="flex items-center gap-3">
-                  <input checked={currentModulePermissionIds.size > 0 && [...currentModulePermissionIds].every((permissionId) => selectedPermissionIds.has(permissionId))} className="rounded border-outline-variant text-primary-brand w-4 h-4" onChange={selectAllCurrentModule} type="checkbox" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-on-surface/40 font-be-vietnam">Resource Entity</span>
-                </div>
-              </th>
-              {currentModuleActions.map(([actionCode, actionName]) => (
-                <th key={actionCode} className="px-4 py-4 text-center">
-                  <div className="flex flex-col items-center gap-1.5">
-                    <span className="text-[9px] font-black uppercase text-on-surface/40 tracking-tighter font-be-vietnam">{actionName}</span>
+        {matrixLoading || roleLoading ? (
+          <div className="flex justify-center items-center py-24 bg-white">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
+          </div>
+        ) : (
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-white border-b border-outline-variant/10">
+                <th className="px-6 py-4 w-[40%]">
+                  <div className="flex items-center gap-3">
+                    <input checked={currentModulePermissionIds.size > 0 && [...currentModulePermissionIds].every((permissionId) => selectedPermissionIds.has(permissionId))} className="rounded border-outline-variant text-primary-brand w-4 h-4" onChange={selectAllCurrentModule} type="checkbox" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-on-surface/40 font-be-vietnam">Resource Entity</span>
                   </div>
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant/10">
-            {(currentModule?.resources ?? []).map((resource) => (
-              <tr key={resource.resourceId} className="bg-white hover:bg-primary-brand/[0.01] transition-colors group">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-4">
-                    <input
-                      checked={resource.actions.every((action) => selectedPermissionIds.has(action.permissionId))}
-                      className="rounded border-outline-variant text-primary-brand w-4 h-4"
-                      onChange={() => {
-                        const allSelected = resource.actions.every((action) => selectedPermissionIds.has(action.permissionId));
-                        setSelectedPermissionIds((current) => {
-                          const next = new Set(current);
-                          resource.actions.forEach((action) => {
-                            if (allSelected) {
-                              next.delete(action.permissionId);
-                            } else {
-                              next.add(action.permissionId);
-                            }
-                          });
-                          return next;
-                        });
-                      }}
-                      type="checkbox"
-                    />
-                    <div>
-                      <div className="font-bold text-sm tracking-tight text-on-surface">{resource.resourceName}</div>
-                      <div className="text-[10px] text-on-surface/40 font-medium">{resource.resourceDescription || resource.resourceCode}</div>
+                {currentModuleActions.map(([actionCode, actionName]) => (
+                  <th key={actionCode} className="px-4 py-4 text-center">
+                    <div className="flex flex-col items-center gap-1.5">
+                      <span className="text-[9px] font-black uppercase text-on-surface/40 tracking-tighter font-be-vietnam">{actionName}</span>
                     </div>
-                  </div>
-                </td>
-                {resource.actions.map((action) => (
-                  <td key={action.actionId} className="px-4 py-4 text-center">
-                    <input
-                      checked={selectedPermissionIds.has(action.permissionId)}
-                      className="rounded border-outline-variant text-primary-brand w-4 h-4"
-                      onChange={() => togglePermission(action.permissionId)}
-                      type="checkbox"
-                    />
-                  </td>
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/10">
+              {(currentModule?.resources ?? []).map((resource) => (
+                <tr key={resource.resourceId} className="bg-white hover:bg-primary-brand/[0.01] transition-colors group">
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-4">
+                      <input
+                        checked={resource.actions.every((action) => selectedPermissionIds.has(action.permissionId))}
+                        className="rounded border-outline-variant text-primary-brand w-4 h-4"
+                        onChange={() => {
+                          const allSelected = resource.actions.every((action) => selectedPermissionIds.has(action.permissionId));
+                          setSelectedPermissionIds((current) => {
+                            const next = new Set(current);
+                            resource.actions.forEach((action) => {
+                              if (allSelected) {
+                                next.delete(action.permissionId);
+                              } else {
+                                next.add(action.permissionId);
+                              }
+                            });
+                            return next;
+                          });
+                        }}
+                        type="checkbox"
+                      />
+                      <div>
+                        <div className="font-bold text-sm tracking-tight text-on-surface">{resource.resourceName}</div>
+                        <div className="text-[10px] text-on-surface/40 font-medium">{resource.resourceDescription || resource.resourceCode}</div>
+                      </div>
+                    </div>
+                  </td>
+                  {resource.actions.map((action) => (
+                    <td key={action.actionId} className="px-4 py-4 text-center">
+                      <input
+                        checked={selectedPermissionIds.has(action.permissionId)}
+                        className="rounded border-outline-variant text-primary-brand w-4 h-4"
+                        onChange={() => togglePermission(action.permissionId)}
+                        type="checkbox"
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <div className="grid grid-cols-1 md:grid-cols-1 gap-6 mt-6 pb-24">

@@ -55,6 +55,12 @@ public class CategoryController {
         return ApiSuccessResponse.of(categoryService.getAllCategories());
     }
 
+    @GetMapping("/active")
+    @PreAuthorize("hasAuthority('CATEGORY:READ')")
+    public ApiSuccessResponse<List<CategoryResponse>> getActiveCategories() {
+        return ApiSuccessResponse.of(categoryService.getActiveCategories());
+    }
+
     @GetMapping("/parents")
     @PreAuthorize("hasAuthority('CATEGORY:READ')")
     public ApiSuccessResponse<List<CategoryResponse>> getParentCategories() {

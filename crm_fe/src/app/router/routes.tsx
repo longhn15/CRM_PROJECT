@@ -14,7 +14,7 @@ import FirstTimePasswordResetPage from '../../pages/FirstTimePasswordResetPage';
 // Feature pages (stubs)
 import DashboardPage from '../../features/dashboard/pages/DashboardPage';
 import CustomerListPage from '../../features/customers/pages/CustomerListPage';
-import ProductListPage from '../../features/products/pages/ProductListPage';
+import ProductManagementPage from '../../features/catalog/pages/ProductManagementPage';
 import CategoryManagementPage from '../../features/catalog/pages/CategoryManagementPage';
 import UnitManagementPage from '../../features/catalog/pages/UnitManagementPage';
 import BrandManagementPage from '../../features/catalog/pages/BrandManagementPage';
@@ -213,7 +213,7 @@ export const routes = [
       <ProtectedRoute>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
-            <ProductListPage />
+            <ProductManagementPage />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>

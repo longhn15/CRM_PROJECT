@@ -51,5 +51,11 @@ app:
     setup-expiration: 259200000 # 72 hours
     session-ttl-minutes: 30 #30 minutes
 
+cloudinary:
+  cloud_name: dstmcgsoa
+  api_key: 683667898891913
+  api_secret: 64fij4Q8d3s8tQRPn9vVFH2XDSc
+  folder: crm
+
 # crmdetail
 # uvva mwnb rnwv zjsl

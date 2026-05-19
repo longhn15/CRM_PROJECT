@@ -1,4 +1,4 @@
-import { CreateCategoryRequest, UpdateCategoryRequest, CountsResponse, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest } from '../types/catalog';
+import { CreateCategoryRequest, UpdateCategoryRequest, CountsResponse, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest, CreateProductRequest } from '../types/catalog';
 import axiosInstance from './axiosInstance';
 
 const CATEGORY_API_URL = '/catalog/categories';
@@ -12,6 +12,10 @@ export const categoryApi = {
 
   getParentCategories: () => {
     return axiosInstance.get<any>(`${CATEGORY_API_URL}/parents`).then(res => res.data.data);
+  },
+
+  getActiveCategories: () => {
+    return axiosInstance.get<any>(`${CATEGORY_API_URL}/active`).then(res => res.data.data);
   },
 
   getStatistics: () => {
@@ -48,6 +52,10 @@ export const unitApi = {
     return axiosInstance.get<any>(`${UNIT_API_URL}/${unitId}`).then(res => res.data.data);
   },
 
+  getAllUnits: () => {
+    return axiosInstance.get<any>(`${UNIT_API_URL}`).then(res => res.data.data);
+  },
+
   createUnit: (data: CreateUnitRequest) => {
     return axiosInstance.post<any>(`${UNIT_API_URL}`, data).then(res => res.data.data);
   },
@@ -74,6 +82,10 @@ export const brandApi = {
     return axiosInstance.get<any>(`${BRAND_API_URL}/${brandId}`).then(res => res.data.data);
   },
 
+  getAllBrands: () => {
+    return axiosInstance.get<any>(`${BRAND_API_URL}`).then(res => res.data.data);
+  },
+
   createBrand: (data: CreateBrandRequest) => {
     return axiosInstance.post<any>(`${BRAND_API_URL}`, data).then(res => res.data.data);
   },
@@ -91,5 +103,32 @@ export const brandApi = {
   },
 };
 
+export const productApi = {
+  createProduct: (data: CreateProductRequest) =>
+    axiosInstance.post<any>('/catalog/products', data).then(res => res.data.data),
 
+  searchProducts: (params: {
+    keyword?: string;
+    status?: string;
+    categoryId?: string;
+    brandId?: string;
+    page?: number;
+    size?: number;
+    includeDeleted?: boolean;
+  }) =>
+    axiosInstance
+      .get<any>('/catalog/products/search', { params })
+      .then(res => res.data.data),
 
+  getProductById: (id: string) =>
+    axiosInstance.get<any>(`/catalog/products/${id}`).then(res => res.data.data),
+
+  updateProduct: (id: string, data: any) =>
+    axiosInstance.put<any>(`/catalog/products/${id}`, data).then(res => res.data.data),
+
+  deleteProduct: (id: string) =>
+    axiosInstance.delete<any>(`/catalog/products/${id}`).then(res => res.data.data),
+
+  restoreProduct: (id: string) =>
+    axiosInstance.post<any>(`/catalog/products/${id}/restore`).then(res => res.data.data),
+};

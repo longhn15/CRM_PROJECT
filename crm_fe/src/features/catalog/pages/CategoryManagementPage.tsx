@@ -348,15 +348,7 @@ export default function CategoryManagementPage() {
     }
   };
 
-  if (isLoading && !CategorysData) {
-    return (
-      <div className="p-8 lg:px-12 animate-in fade-in duration-500">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-on-surface/60">Đang tải...</div>
-        </div>
-      </div>
-    );
-  }
+
 
   return (
     <>
@@ -474,109 +466,124 @@ export default function CategoryManagementPage() {
           </div>
 
           <div className="bg-white rounded-3xl border border-outline-variant/20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col">
-            {isFetching ? (
-              <div className="px-6 py-2 text-xs font-bold tracking-widest uppercase text-on-surface/40 border-b border-outline-variant/10 bg-surface-container-low/20">
-                Đang cập nhật danh sách...
+            {isFetching && (
+              <div className="px-6 py-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-slate-400 border-b border-slate-100 bg-slate-50/50">
+                <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-primary-brand"></div>
+                <span>Đang tải dữ liệu...</span>
               </div>
-            ) : null}
+            )}
 
-            <div className="overflow-x-auto pb-4">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-surface-container-low/50">
-                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Mã danh mục</th>
-                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên danh mục</th>
-                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Danh mục cha</th>
-                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Mô tả</th>
-                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
-                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant/10">
-                  {Categorys.map((Category: Category) => (
-                    <tr key={Category.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
-                      <td className="px-6 py-4 text-sm font-bold text-on-surface whitespace-nowrap">
-                        {Category.code}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-on-surface/70 font-medium">
-                        {Category.name}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm text-on-surface/70 font-medium">
-                        {Category.parentName || '—'}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-on-surface/70">
-                        <div className="whitespace-nowrap truncate max-w-[200px]" title={Category.description}>
-                          {Category.description || '—'}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(Category.status)}`}>
-                          {getStatusLabel(Category.status)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <ActionMenu
-                          data={Category}
-                          actions={(() => {
-                            if (Category.status === 'DELETED') {
-                              return [
-                                {
-                                  label: 'Khôi phục danh mục',
-                                  icon: <RotateCcw className="w-4 h-4" />,
-                                  onClick: (c) => handleOpenRestore(c),
-                                  color: 'success',
-                                },
-                              ];
-                            }
+            {isLoading && !CategorysData ? (
+              <div className="flex justify-center items-center py-24">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
+              </div>
+            ) : Categorys.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-24 gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-primary-brand/10 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-primary-brand text-[32px]">
+                    folder
+                  </span>
+                </div>
+                <div className="text-center space-y-1">
+                  <p className="text-base font-bold text-on-surface">Không tìm thấy danh mục nào</p>
+                  <p className="text-sm text-on-surface/50">
+                    Thử thay đổi bộ lọc hoặc tạo danh mục mới.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto pb-4">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-surface-container-low/50">
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Mã danh mục</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên danh mục</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Danh mục cha</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Mô tả</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
+                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant/10">
+                      {Categorys.map((Category: Category) => (
+                        <tr key={Category.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
+                          <td className="px-6 py-4 text-sm font-bold text-on-surface whitespace-nowrap">
+                            {Category.code}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-on-surface/70 font-medium">
+                            {Category.name}
+                          </td>
+                          <td className="whitespace-nowrap px-6 py-4 text-sm text-on-surface/70 font-medium">
+                            {Category.parentName || '—'}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-on-surface/70">
+                            <div className="whitespace-nowrap truncate max-w-[200px]" title={Category.description}>
+                              {Category.description || '—'}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(Category.status)}`}>
+                              {getStatusLabel(Category.status)}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <ActionMenu
+                              data={Category}
+                              actions={(() => {
+                                if (Category.status === 'DELETED') {
+                                  return [
+                                    {
+                                      label: 'Khôi phục danh mục',
+                                      icon: <RotateCcw className="w-4 h-4" />,
+                                      onClick: (c) => handleOpenRestore(c),
+                                      color: 'success',
+                                    },
+                                  ];
+                                }
 
-                            const actions: MenuAction[] = [
-                              {
-                                label: 'Xem chi tiết',
-                                icon: <Eye className="w-4 h-4" />,
-                                onClick: (c) => handleOpenView(c),
-                                color: 'default',
-                              },
-                              {
-                                label: 'Chỉnh sửa thông tin',
-                                icon: <Edit className="w-4 h-4" />,
-                                onClick: (c) => handleOpenEdit(c),
-                                color: 'info',
-                              },
-                              {
-                                label: 'Xóa danh mục',
-                                icon: <Trash2 className="w-4 h-4" />,
-                                onClick: (c) => handleOpenDelete(c),
-                                color: 'error',
-                              }
-                            ];
+                                const actions: MenuAction[] = [
+                                  {
+                                    label: 'Xem chi tiết',
+                                    icon: <Eye className="w-4 h-4" />,
+                                    onClick: (c) => handleOpenView(c),
+                                    color: 'default',
+                                  },
+                                  {
+                                    label: 'Chỉnh sửa thông tin',
+                                    icon: <Edit className="w-4 h-4" />,
+                                    onClick: (c) => handleOpenEdit(c),
+                                    color: 'info',
+                                  },
+                                  {
+                                    label: 'Xóa danh mục',
+                                    icon: <Trash2 className="w-4 h-4" />,
+                                    onClick: (c) => handleOpenDelete(c),
+                                    color: 'error',
+                                  }
+                                ];
 
-                            return actions;
-                          })()}
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                                return actions;
+                              })()}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
 
-                  {Categorys.length === 0 && !isFetching && (
-                    <tr>
-                      <td colSpan={5} className="px-6 py-8 text-center text-on-surface/40 text-sm">
-                        Không tìm thấy danh mục nào.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="p-4 border-t bg-surface-container-lowest/50 border-outline-variant/10">
-              <Pagination
-                currentPage={page}
-                pageSize={size}
-                totalPage={totalPages}
-                totalElements={totalFilteredCategorys}
-                handlePagination={setPage}
-              />
-            </div>
+                <div className="p-4 border-t bg-surface-container-lowest/50 border-outline-variant/10">
+                  <Pagination
+                    currentPage={page}
+                    pageSize={size}
+                    totalPage={totalPages}
+                    totalElements={totalFilteredCategorys}
+                    handlePagination={setPage}
+                  />
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -10,6 +10,7 @@ import com.crm.retail.modules.catalog.dto.request.UpdateUnitRequest;
 import com.crm.retail.modules.catalog.dto.response.UnitResponse;
 import com.crm.retail.modules.catalog.entity.Unit;
 import com.crm.retail.modules.catalog.mapper.UnitMapper;
+import com.crm.retail.modules.catalog.repository.ProductRepository;
 import com.crm.retail.modules.catalog.repository.UnitRepository;
 import com.crm.retail.modules.catalog.service.UnitService;
 import com.crm.retail.modules.catalog.specification.UnitSpecification;
@@ -35,6 +36,7 @@ public class UnitServiceImpl implements UnitService {
 
     private final UnitRepository unitRepository;
     private final UnitMapper unitMapper;
+    private final ProductRepository productRepository;
 
     @Override
     @Transactional
@@ -124,6 +126,10 @@ public class UnitServiceImpl implements UnitService {
 
         if (unit.getDeletedAt() != null) {
             throw new AppException(ErrorCode.UNIT_ALREADY_DELETED);
+        }
+
+        if (productRepository.existsByUnitIdAndDeletedAtIsNull(id)) {
+            throw new AppException(ErrorCode.UNIT_HAS_PRODUCTS);
         }
 
         String timestamp = String.valueOf(System.currentTimeMillis());
