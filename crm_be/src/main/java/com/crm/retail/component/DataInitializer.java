@@ -100,11 +100,12 @@ public class DataInitializer implements CommandLineRunner {
         createResourceIfNotExist("UNIT", "Đơn vị tính", "CATALOG");
         createResourceIfNotExist("BRAND", "Thương hiệu", "CATALOG");
         createResourceIfNotExist("PRODUCT", "Sản phẩm", "CATALOG");
+        createResourceIfNotExist("PROMOTION", "Khuyến mãi", "CATALOG");
     }
 
     private void initPermissions() {
         // Core permissions
-        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND", "PRODUCT"};
+        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND", "PRODUCT", "PROMOTION"};
         String[] actions = {"CREATE", "READ", "UPDATE", "DELETE", "RESTORE", "APPROVE", "ASSIGN"};
 
         for (String res : resources) {
