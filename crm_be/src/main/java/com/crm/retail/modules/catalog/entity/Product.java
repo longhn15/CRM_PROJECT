@@ -7,6 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,18 @@ public class Product {
 
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
+
+    @Column(name = "selling_price", precision = 19, scale = 2, nullable = false)
+    @Builder.Default
+    private BigDecimal sellingPrice = BigDecimal.ZERO;
+
+    @Column(name = "cost_price", precision = 19, scale = 2, nullable = false)
+    @Builder.Default
+    private BigDecimal costPrice = BigDecimal.ZERO;
+
+    @Column(name = "stock_quantity", nullable = false)
+    @Builder.Default
+    private Integer stockQuantity = 0;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

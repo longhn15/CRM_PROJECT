@@ -10,14 +10,12 @@ import com.crm.retail.modules.catalog.dto.response.ProductResponse;
 import com.crm.retail.modules.catalog.entity.Product;
 import com.crm.retail.modules.catalog.entity.ProductMedia;
 import com.crm.retail.modules.catalog.mapper.ProductMapper;
-import com.crm.retail.modules.catalog.repository.ProductMediaRepository;
 import com.crm.retail.modules.catalog.repository.ProductRepository;
 import com.crm.retail.modules.catalog.service.ProductService;
 import com.crm.retail.modules.media.constant.MediaStatus;
 import com.crm.retail.modules.media.entity.Media;
 import com.crm.retail.modules.media.repository.MediaRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.crm.retail.common.util.SecurityUtils;
@@ -32,6 +30,7 @@ import com.crm.retail.modules.catalog.specification.ProductSpecification;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -50,6 +49,8 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public ProductResponse createProduct(CreateProductRequest request) {
         Map<String, String> errors = new HashMap<>();
+
+        validatePricingAndInventory(request.getSellingPrice(), request.getCostPrice(), request.getStockQuantity(), errors);
 
         if (productRepository.existsByCode(request.getCode())) {
             errors.put("code", ErrorCode.PRODUCT_CODE_DUPLICATED.getMessage());
@@ -72,6 +73,9 @@ public class ProductServiceImpl implements ProductService {
                 .code(request.getCode())
                 .name(request.getName())
                 .description(request.getDescription())
+            .sellingPrice(request.getSellingPrice())
+            .costPrice(request.getCostPrice())
+            .stockQuantity(request.getStockQuantity())
                 .status(request.getStatus() != null ? request.getStatus() : com.crm.retail.modules.catalog.constant.ProductStatus.DRAFT)
                 .categoryId(request.getCategoryId())
                 .brandId(request.getBrandId())
@@ -183,6 +187,8 @@ public class ProductServiceImpl implements ProductService {
 
         Map<String, String> errors = new HashMap<>();
 
+        validatePricingAndInventory(request.getSellingPrice(), request.getCostPrice(), request.getStockQuantity(), errors);
+
         String barcode = request.getBarcode();
         if (barcode != null && !barcode.trim().isEmpty() && !barcode.equals(product.getBarcode())) {
             if (productRepository.existsByBarcode(barcode)) {
@@ -198,6 +204,9 @@ public class ProductServiceImpl implements ProductService {
 
         product.setName(request.getName());
         product.setDescription(request.getDescription());
+        product.setSellingPrice(request.getSellingPrice());
+        product.setCostPrice(request.getCostPrice());
+        product.setStockQuantity(request.getStockQuantity());
         product.setStatus(request.getStatus() != null ? request.getStatus() : product.getStatus());
         product.setCategoryId(request.getCategoryId());
         product.setBrandId(request.getBrandId());
@@ -314,5 +323,25 @@ public class ProductServiceImpl implements ProductService {
             barcode = "893" + last10;
         } while (productRepository.existsByBarcode(barcode));
         return barcode;
+    }
+
+    private void validatePricingAndInventory(BigDecimal sellingPrice, BigDecimal costPrice, Integer stockQuantity, Map<String, String> errors) {
+        if (sellingPrice == null) {
+            errors.put("sellingPrice", "Giá bán không được để trống");
+        } else if (sellingPrice.compareTo(BigDecimal.ZERO) < 0) {
+            errors.put("sellingPrice", "Giá bán phải lớn hơn hoặc bằng 0");
+        }
+
+        if (costPrice == null) {
+            errors.put("costPrice", "Giá vốn không được để trống");
+        } else if (costPrice.compareTo(BigDecimal.ZERO) < 0) {
+            errors.put("costPrice", "Giá vốn phải lớn hơn hoặc bằng 0");
+        }
+
+        if (stockQuantity == null) {
+            errors.put("stockQuantity", "Tồn kho không được để trống");
+        } else if (stockQuantity < 0) {
+            errors.put("stockQuantity", "Tồn kho phải lớn hơn hoặc bằng 0");
+        }
     }
 }
