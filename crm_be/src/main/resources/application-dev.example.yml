@@ -1,0 +1,68 @@
+# Required env vars:
+# - MAIL_USERNAME
+# - MAIL_PASSWORD
+# - JWT_SECRET
+# - CLOUDINARY_CLOUD_NAME
+# - CLOUDINARY_API_KEY
+# - CLOUDINARY_API_SECRET
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/crm_retail_dev?useUnicode=true&characterEncoding=utf-8&serverTimezone=UTC
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    clean-disabled: false
+    clean-on-validation-error: true
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+    jackson:
+      serialization:
+        write-dates-as-timestamps: false
+      date-format: yyyy-MM-dd HH:mm:ss
+      time-zone: UTC
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+app:
+  frontend-url: http://localhost:3000
+  frontend:
+    setup-password-url: http://localhost:3000/first-time-setup
+  jwt:
+    secret: ${JWT_SECRET:}
+    access-expiration: 86400000 # 24 hours
+    refresh-expiration: 604800000 # 7 days
+    setup-expiration: 259200000 # 72 hours
+    session-ttl-minutes: 30 # 30 minutes
+
+cloudinary:
+  cloud_name: ${CLOUDINARY_CLOUD_NAME:}
+  api_key: ${CLOUDINARY_API_KEY:}
+  api_secret: ${CLOUDINARY_API_SECRET:}
+  folder: crm

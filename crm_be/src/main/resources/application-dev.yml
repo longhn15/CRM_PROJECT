@@ -17,6 +17,9 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+    validate-on-migrate: true
+    clean-disabled: false
+    clean-on-validation-error: true
 
   data:
     redis:
@@ -31,8 +34,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: hodacuy260102@gmail.com
-    password: "igfb bmrw etmz edix"
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -45,17 +48,15 @@ app:
   frontend:
     setup-password-url: http://localhost:3000/first-time-setup
   jwt:
-    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    secret: ${JWT_SECRET:}
     access-expiration: 86400000 # 24 hours
     refresh-expiration: 604800000 # 7 days
     setup-expiration: 259200000 # 72 hours
     session-ttl-minutes: 30 #30 minutes
 
 cloudinary:
-  cloud_name: dstmcgsoa
-  api_key: 683667898891913
-  api_secret: 64fij4Q8d3s8tQRPn9vVFH2XDSc
+  cloud_name: ${CLOUDINARY_CLOUD_NAME:}
+  api_key: ${CLOUDINARY_API_KEY:}
+  api_secret: ${CLOUDINARY_API_SECRET:}
   folder: crm
 
-# crmdetail
-# uvva mwnb rnwv zjsl

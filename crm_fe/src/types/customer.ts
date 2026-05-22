@@ -73,6 +73,7 @@ export interface CustomerSearchRequest {
   keyword?: string;
   customerType?: string;
   status?: string;
+  includeDeleted?: boolean;
   page?: number;
   size?: number;
   sortBy?: string;
