@@ -1,0 +1,46 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:crm_test;DB_CLOSE_DELAY=-1;MODE=MySQL
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  mail:
+    host: localhost
+    port: 2525
+    username:
+    password:
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+  flyway:
+    enabled: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+app:
+  jwt:
+    secret: test-jwt-secret
+  frontend-url: http://localhost:3000
+  frontend:
+    setup-password-url: http://localhost:3000/first-time-setup
+
+cloudinary:
+  cloud_name: test
+  api_key: test
+  api_secret: test
+
+logging:
+  level:
+    root: WARN
