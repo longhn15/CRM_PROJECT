@@ -65,6 +65,7 @@ public class DataInitializer implements CommandLineRunner {
         createModuleIfNotExist("IAM", "Identity & Access Management", "Quản lý phân quyền, vai trò, tài nguyên.");
         createModuleIfNotExist("AUTH", "Authentication", "Quản lý xác thực và bảo mật.");
         createModuleIfNotExist("CATALOG", "Catelog Management", "Quản lý danh mục, sản phẩm, và kho hàng.");
+        createModuleIfNotExist("ORDER", "Order Management", "Quản lý đơn hàng và trạng thái thanh toán.");
     }
 
     private void initActions() {
@@ -101,11 +102,12 @@ public class DataInitializer implements CommandLineRunner {
         createResourceIfNotExist("BRAND", "Thương hiệu", "CATALOG");
         createResourceIfNotExist("PRODUCT", "Sản phẩm", "CATALOG");
         createResourceIfNotExist("PROMOTION", "Khuyến mãi", "CATALOG");
+        createResourceIfNotExist("ORDER", "Đơn hàng", "ORDER");
     }
 
     private void initPermissions() {
         // Core permissions
-        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND", "PRODUCT", "PROMOTION"};
+        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND", "PRODUCT", "PROMOTION", "ORDER"};
         String[] actions = {"CREATE", "READ", "UPDATE", "DELETE", "RESTORE", "APPROVE", "ASSIGN"};
 
         for (String res : resources) {
@@ -137,6 +139,10 @@ public class DataInitializer implements CommandLineRunner {
             assignPermissionToRoleByCode(managerRole, "CUSTOMER:CREATE");
             assignPermissionToRoleByCode(managerRole, "CUSTOMER:UPDATE");
             assignPermissionToRoleByCode(managerRole, "CUSTOMER:DELETE");
+            assignPermissionToRoleByCode(managerRole, "ORDER:READ");
+            assignPermissionToRoleByCode(managerRole, "ORDER:CREATE");
+            assignPermissionToRoleByCode(managerRole, "ORDER:UPDATE");
+            assignPermissionToRoleByCode(managerRole, "ORDER:DELETE");
         }
     }
 
@@ -280,4 +286,5 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 }
+
 

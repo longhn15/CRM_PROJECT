@@ -121,6 +121,13 @@ public enum ErrorCode {
     PRODUCT_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_PRODUCT_004", "Sản phẩm đã bị xóa"),
     PRODUCT_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_PRODUCT_005", "Sản phẩm chưa bị xóa, không thể khôi phục"),
 
+        // Order
+        ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "ORDER_001", "Không tìm thấy đơn hàng"),
+        ORDER_CODE_DUPLICATED(HttpStatus.CONFLICT, "ORDER_002", "Mã đơn hàng đã tồn tại trong hệ thống"),
+        ORDER_INVALID_STATE(HttpStatus.BAD_REQUEST, "ORDER_003", "Trạng thái đơn hàng không hợp lệ cho thao tác này"),
+        ORDER_ALREADY_PAID(HttpStatus.BAD_REQUEST, "ORDER_004", "Đơn hàng đã được thanh toán"),
+        ORDER_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "ORDER_005", "Đơn hàng đã bị hủy"),
+
     // Media
     FILE_FORMAT_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "MEDIA_001", "Định dạng file hoặc MIME type không được hỗ trợ"),
     FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "MEDIA_002", "Tải file lên hệ thống thất bại"),
