@@ -16,4 +16,4 @@ CREATE TABLE IF NOT EXISTS promotions (
   updated_by VARCHAR(36),
   deleted_at DATETIME,
   deleted_by VARCHAR(36)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

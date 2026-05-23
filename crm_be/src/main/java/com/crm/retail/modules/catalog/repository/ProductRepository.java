@@ -1,6 +1,7 @@
 package com.crm.retail.modules.catalog.repository;
 
 import com.crm.retail.modules.catalog.entity.Product;
+import com.crm.retail.modules.catalog.constant.ProductStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -28,6 +29,8 @@ public interface ProductRepository extends JpaRepository<Product, String>, JpaSp
     boolean existsByBrandIdAndDeletedAtIsNull(String brandId);
 
     boolean existsByUnitIdAndDeletedAtIsNull(String unitId);
+
+    long countByStatusAndDeletedAtIsNull(ProductStatus status);
 
     @Override
     @EntityGraph(attributePaths = {"category", "brand", "unit", "mediaList", "mediaList.media"})
