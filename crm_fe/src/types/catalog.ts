@@ -124,6 +124,9 @@ export interface Product {
   brand?: { id: string; name: string };
   unitId?: string;
   unit?: { id: string; name: string };
+  sellingPrice?: string; // decimal as string
+  costPrice?: string; // decimal as string
+  stockQuantity?: number;
   media?: Array<{ id: string; url: string; resourceType: string }>;
   createdAt: string;
   createdBy?: string;
@@ -142,6 +145,9 @@ export interface CreateProductRequest {
   brandId?: string;
   unitId?: string;
   barcode?: string;
+  sellingPrice?: string;
+  costPrice?: string;
+  stockQuantity?: number;
   mediaIds?: string[];
 }
 
