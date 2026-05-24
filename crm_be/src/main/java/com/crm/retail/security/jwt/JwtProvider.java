@@ -1,21 +1,27 @@
 package com.crm.retail.security.jwt;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
-import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+import javax.crypto.SecretKey;
+
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
+import lombok.RequiredArgsConstructor;
+
 @Component
 @RequiredArgsConstructor
 public class JwtProvider {
+
+    private static final byte[] DEV_FALLBACK_SECRET = "crm-retail-dev-jwt-secret-key-32b".getBytes(StandardCharsets.UTF_8);
 
     private final JwtProperties jwtProperties;
 
@@ -126,7 +132,10 @@ public class JwtProvider {
     }
 
     private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(jwtProperties.getSecret());
+        String configuredSecret = jwtProperties.getSecret();
+        byte[] keyBytes = StringUtils.hasText(configuredSecret)
+                ? Decoders.BASE64.decode(configuredSecret)
+                : DEV_FALLBACK_SECRET;
         return Keys.hmacShaKeyFor(keyBytes);
     }
 }
