@@ -1,6 +1,6 @@
 # CRM Retail System
 
-Hệ thống quản lý quan hệ khách hàng bán lẻ, xây dựng trên nền tảng **Spring Boot 3** (backend) và **React 18 + TypeScript** (frontend).
+Hệ thống quản lý quan hệ khách hàng bán lẻ, xây dựng trên nền tảng **Spring Boot 3** cho backend và **React 19 + TypeScript** cho frontend.
 
 ---
 
@@ -12,8 +12,9 @@ Hệ thống quản lý quan hệ khách hàng bán lẻ, xây dựng trên nề
 - [Chạy Backend](#chạy-backend)
 - [Chạy Frontend](#chạy-frontend)
 - [Biến môi trường](#biến-môi-trường)
-- [Tài khoản mặc định](#tài-khoản-mặc-định)
+- [Tài khoản seed](#tài-khoản-seed)
 - [API Documentation](#api-documentation)
+- [Runbooks](#runbooks)
 
 ---
 
@@ -32,9 +33,9 @@ Hệ thống quản lý quan hệ khách hàng bán lẻ, xây dựng trên nề
 ## Cấu trúc dự án
 
 ```
-crm_project/
-├── crm-retail-backend/     # Spring Boot 3 API
-└── crm-retail-frontend/    # React 18 + Vite
+CRM_PROJECT/
+├── crm_be/                 # Spring Boot 3 API
+└── crm_fe/                 # React 19 + Vite
 ```
 
 ---
@@ -44,7 +45,7 @@ crm_project/
 ### 1. Tạo database MySQL
 
 ```sql
-CREATE DATABASE crm_retail
+CREATE DATABASE crm_retail_dev
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 ```
@@ -59,21 +60,21 @@ CREATE DATABASE crm_retail
 ### 1. Di chuyển vào thư mục backend
 
 ```bash
-cd crm-retail-backend
+cd crm_be
 ```
 
 ### 2. Cấu hình kết nối (tuỳ chọn)
 
 Mặc định backend kết nối với:
 - Host: `localhost:3306`
-- Database: `crm_retail`
+- Database: `crm_retail_dev`
 - Username: `root`
 - Password: `root`
 
 Để thay đổi, tạo file `src/main/resources/application-local.yml` hoặc truyền biến môi trường:
 
 ```bash
-export DB_URL=jdbc:mysql://localhost:3306/crm_retail?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
+export DB_URL=jdbc:mysql://localhost:3306/crm_retail_dev?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
 export DB_USERNAME=your_username
 export DB_PASSWORD=your_password
 ```
@@ -96,7 +97,7 @@ Backend khởi động thành công tại: **http://localhost:8080**
 ```bash
 curl http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"Admin@123"}'
+  -d '{"username":"admin","password":"123456"}'
 ```
 
 ---
@@ -106,7 +107,7 @@ curl http://localhost:8080/api/v1/auth/login \
 ### 1. Di chuyển vào thư mục frontend
 
 ```bash
-cd crm-retail-frontend
+cd crm_fe
 ```
 
 ### 2. Cài đặt dependencies
@@ -146,33 +147,46 @@ npm run preview
 
 | Biến | Mặc định | Mô tả |
 |------|----------|-------|
-| `DB_URL` | `jdbc:mysql://localhost:3306/crm_retail?...` | JDBC connection URL |
+| `DB_URL` | `jdbc:mysql://localhost:3306/crm_retail_dev?...` | JDBC connection URL |
 | `DB_USERNAME` | `root` | Tên đăng nhập MySQL |
 | `DB_PASSWORD` | `root` | Mật khẩu MySQL |
-| `JWT_SECRET` | *(base64 key mặc định)* | Secret key ký JWT — **bắt buộc thay đổi trên production** |
-| `JWT_ACCESS_EXPIRATION` | `900000` (15 phút) | Thời hạn access token (ms) |
+| `MAIL_USERNAME` | *(trống)* | Gmail username dùng gửi email |
+| `MAIL_PASSWORD` | *(trống)* | Gmail app password |
+| `JWT_SECRET` | *(trống)* | Secret key ký JWT |
+| `CLOUDINARY_CLOUD_NAME` | *(trống)* | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | *(trống)* | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | *(trống)* | Cloudinary API secret |
+| `JWT_ACCESS_EXPIRATION` | `86400000` (24 giờ) | Thời hạn access token (ms) |
 | `JWT_REFRESH_EXPIRATION` | `604800000` (7 ngày) | Thời hạn refresh token (ms) |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Danh sách origin được phép CORS |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Danh sách origin được phép CORS |
 
 ### Frontend
 
-Tạo file `.env.local` trong `crm-retail-frontend/` nếu cần override:
+Tạo file `.env.local` trong `crm_fe/` nếu cần override:
 
 ```env
-VITE_API_BASE_URL=http://localhost:8080
+VITE_API_URL=http://localhost:8080
 ```
 
 ---
 
-## Tài khoản mặc định
+## Tài khoản seed
 
 Sau khi Flyway chạy migration, hệ thống có sẵn tài khoản quản trị:
 
 | Trường | Giá trị |
 |--------|---------|
 | Username | `admin` |
-| Password | `Admin@123` |
-| Role | `ADMIN` (toàn quyền) |
+| Password | `123456` |
+| Role | `SYSTEM_ADMIN` (toàn quyền) |
+
+Tài khoản seed bổ sung:
+
+| Trường | Giá trị |
+|--------|---------|
+| Username | `hoangngoclong` |
+| Password | `123456` |
+| Role | `SALES_MANAGER` |
 
 > **Khuyến nghị:** Đổi mật khẩu ngay sau lần đăng nhập đầu tiên trên môi trường production.
 
@@ -207,9 +221,17 @@ Authorization: Bearer <access_token>
 
 ---
 
+## Runbooks
+
+- [Local dev](docs/runbook/local-dev.md)
+- [MVP demo script](docs/runbook/mvp-demo-script.md)
+- [MVP API endpoints](docs/api/mvp-endpoints.md)
+
+---
+
 ## Ghi chú phát triển
 
 - Schema database được quản lý hoàn toàn bởi **Flyway** — không sửa trực tiếp DDL.
 - `spring.jpa.hibernate.ddl-auto` luôn là `validate` — Flyway chịu trách nhiệm tạo/cập nhật bảng.
-- Access token hết hạn sau 15 phút; frontend tự động gọi `/auth/refresh` và retry request.
+- Access token hiện hết hạn trong 24 giờ theo cấu hình dev.
 - Profile `dev` bật `show-sql: true` và log DEBUG để hỗ trợ phát triển.

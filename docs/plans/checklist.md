@@ -407,10 +407,10 @@
 - Tạo: `docs/api/mvp-endpoints.md`
 - Sửa: `README.md`
 
-- [ ] Viết hướng dẫn setup local cho MySQL, Redis, backend, frontend.
-- [ ] Ghi rõ biến môi trường bắt buộc.
-- [ ] Ghi rõ seed accounts và roles.
-- [ ] Viết demo script.
+- [x] Viết hướng dẫn setup local cho MySQL, Redis, backend, frontend.
+- [x] Ghi rõ biến môi trường bắt buộc.
+- [x] Ghi rõ seed accounts và roles.
+- [x] Viết demo script.
   - Login.
   - Tạo customer.
   - Tạo category/brand/unit/product.
@@ -419,9 +419,11 @@
   - Confirm order.
   - Pay order.
   - Xem dashboard.
-- [ ] Chạy demo script thủ công trên môi trường local sạch.
-- [ ] Ghi lại defect phát hiện khi demo.
-- [ ] Sửa P0/P1 defect trước khi gọi là MVP ready.
+- [x] Chạy demo script thủ công trên môi trường local sạch.
+- [x] Ghi lại defect phát hiện khi demo.
+  - Không phát hiện defect P0/P1 trong luồng demo đã chạy.
+- [x] Sửa P0/P1 defect trước khi gọi là MVP ready.
+  - Không có defect P0/P1 cần sửa trong lượt manual demo này.
 
 ---
 
