@@ -19,6 +19,8 @@ import CategoryManagementPage from '../../features/catalog/pages/CategoryManagem
 import UnitManagementPage from '../../features/catalog/pages/UnitManagementPage';
 import BrandManagementPage from '../../features/catalog/pages/BrandManagementPage';
 import OrderListPage from '../../features/orders/pages/OrderListPage';
+import OrderCreatePage from '../../features/orders/pages/OrderCreatePage';
+import OrderDetailPage from '../../features/orders/pages/OrderDetailPage';
 import PromotionListPage from '../../features/promotions/pages/PromotionListPage';
 import StoreListPage from '../../features/stores/pages/StoreListPage';
 import AnalyticsPage from '../../features/analytics/pages/AnalyticsPage';
@@ -268,6 +270,30 @@ export const routes = [
     ),
   },
   {
+    path: '/orders/create',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <OrderCreatePage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/orders/:orderId',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <OrderDetailPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/promotions',
     element: (
       <ProtectedRoute>
@@ -342,7 +368,7 @@ export const routes = [
   },
   {
     path: '/roles/user-overrides',
-    element: <Navigate to="/iam/users/arch-99210/overrides" replace />,
+    element: <Navigate to="/users" replace />,
   },
 
   // Fallback

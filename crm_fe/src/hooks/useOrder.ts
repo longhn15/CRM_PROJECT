@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderApi } from '../services/orderApi';
+import { promotionApi } from '../services/promotionApi';
 import { queryKeys } from '../services/query/queryKeys';
-import { CreateOrderRequest, OrderResponse } from '../types/order';
+import { CreateOrderRequest } from '../types/order';
+import { ValidatePromotionRequest } from '../types/promotion';
 import toast from 'react-hot-toast';
 
 export const useCreateOrder = () => {
@@ -12,6 +14,12 @@ export const useCreateOrder = () => {
       qc.invalidateQueries({ queryKey: queryKeys.orders() });
       toast.success('Tạo đơn hàng thành công');
     },
+  });
+};
+
+export const useValidatePromotion = () => {
+  return useMutation({
+    mutationFn: (req: ValidatePromotionRequest) => promotionApi.validate(req),
   });
 };
 
@@ -26,6 +34,14 @@ export const useOrderDetail = (id: string) => {
   return useQuery({
     queryKey: queryKeys.orderDetail(id),
     queryFn: () => orderApi.getOrderById(id),
+    enabled: !!id,
+  });
+};
+
+export const useOrderHistories = (id: string) => {
+  return useQuery({
+    queryKey: [...queryKeys.orderDetail(id), 'histories'],
+    queryFn: () => orderApi.getOrderHistories(id),
     enabled: !!id,
   });
 };

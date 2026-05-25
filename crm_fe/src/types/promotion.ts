@@ -30,7 +30,9 @@ export interface CreatePromotionRequest {
 export interface ValidatePromotionRequest {
   promotionId?: string;
   promotionCode?: string;
-  subtotalAmount: string;
+  code?: string;
+  subtotalAmount?: string;
+  subtotal?: string;
 }
 
 export type { ValidatePromotionResponse } from './order';

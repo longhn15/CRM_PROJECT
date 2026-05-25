@@ -48,11 +48,19 @@ export interface OrderItemResponse {
 
 export interface OrderListResponse {
   content: OrderResponse[];
-  pageNumber: number;
-  pageSize: number;
+  number: number;
+  size: number;
   totalElements: number;
   totalPages: number;
   last: boolean;
+}
+
+export interface OrderStatusHistoryResponse {
+  id: string;
+  status: OrderStatus;
+  note?: string;
+  createdAt: string;
+  createdBy?: string;
 }
 
 export interface ValidatePromotionResponse {

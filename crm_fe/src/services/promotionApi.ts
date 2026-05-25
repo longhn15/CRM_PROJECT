@@ -10,5 +10,12 @@ export const promotionApi = {
   create: (data: CreatePromotionRequest) => axiosInstance.post<any>(`${BASE}`, data).then(res => unwrap<any>(res)),
   update: (id: string, data: CreatePromotionRequest) => axiosInstance.put<any>(`${BASE}/${id}`, data).then(res => unwrap<any>(res)),
   delete: (id: string) => axiosInstance.delete<any>(`${BASE}/${id}`).then(res => unwrap<any>(res)),
-  validate: (req: ValidatePromotionRequest) => axiosInstance.post<any>(`${BASE}/validate`, req).then(res => unwrap<any>(res)),
+  validate: (req: ValidatePromotionRequest) => {
+    const payload = {
+      code: req.promotionCode ?? req.code,
+      subtotal: req.subtotalAmount ?? req.subtotal,
+    };
+
+    return axiosInstance.post<any>(`${BASE}/validate`, payload).then(res => unwrap<any>(res));
+  },
 };
