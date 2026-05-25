@@ -8,7 +8,9 @@ import { DepartmentOption, User, CreateUserRequest, UpdateUserRequest, UserListR
 import SearchInput from '../../../components/common/SearchInput';
 import Pagination from '../../../components/common/Pagination';
 import ActionMenu, { MenuAction } from '../../../components/common/ActionMenu';
+import ListCardSection from '../../../components/common/ListCardSection';
 import { Edit, Trash2, RotateCcw, Mail, ShieldCheck, UserCog, Key, Eye } from 'lucide-react';
+import UserFormModal from '../components/UserFormModal';
 
 export default function UserManagementPage() {
   type FormMode = 'create' | 'edit';
@@ -517,159 +519,151 @@ export default function UserManagementPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-outline-variant/20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col">
-            {isFetching && (
-              <div className="px-6 py-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-slate-400 border-b border-slate-100 bg-slate-50/50">
-                <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-primary-brand"></div>
-                <span>Đang tải dữ liệu...</span>
-              </div>
-            )}
-
-            {isLoading && !usersData ? (
+          <ListCardSection
+            isFetching={isFetching}
+            isLoading={isLoading && !usersData}
+            isEmpty={users.length === 0}
+            loadingContent={(
               <div className="flex justify-center items-center py-24">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-brand"></div>
               </div>
-            ) : users.length === 0 ? (
+            )}
+            emptyContent={(
               <div className="flex flex-col items-center justify-center py-24 gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-primary-brand/10 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-primary-brand text-[32px]">
-                    group
-                  </span>
+                  <span className="material-symbols-outlined text-primary-brand text-[32px]">group</span>
                 </div>
                 <div className="text-center space-y-1">
                   <p className="text-base font-bold text-on-surface">Không tìm thấy người dùng nào</p>
-                  <p className="text-sm text-on-surface/50">
-                    Thử thay đổi bộ lọc hoặc tạo tài khoản mới.
-                  </p>
+                  <p className="text-sm text-on-surface/50">Thử thay đổi bộ lọc hoặc tạo tài khoản mới.</p>
                 </div>
               </div>
-            ) : (
-              <>
-                <div className="overflow-x-auto pb-4">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-surface-container-low/50">
-                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Họ tên</th>
-                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Email</th>
-                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên đăng nhập</th>
-                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Vai trò</th>
-                        <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
-                        <th className="px-4 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant/10">
-                      {users.map((user: User) => (
-                        <tr key={user.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-primary-brand/10 flex items-center justify-center text-sm font-bold text-primary-brand">
-                                {user.fullName.charAt(0).toUpperCase()}
-                              </div>
-                              <span className="text-sm font-bold text-on-surface whitespace-nowrap">{user.fullName}</span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-on-surface/70">
-                            <div className="whitespace-nowrap" title={user.email}>{user.email}</div>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-on-surface/70 whitespace-nowrap">{user.username}</td>
-                          <td className="px-6 py-4 text-sm text-on-surface/70">
-                            <div className="flex flex-wrap gap-1">
-                              {user.roleNames.length > 0 ? (
-                                user.roleNames.map((role, idx) => (
-                                  <span key={idx} className="whitespace-nowrap px-2 py-0.5 bg-surface-container-low rounded text-[10px] font-medium">
-                                    {role}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="text-on-surface/40 italic text-xs">Chưa phân vai trò</span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(user.status)}`}>
-                              {getStatusLabel(user.status)}
-                            </span>
-                          </td>
-                          <td className="px-10 py-4 text-right">
-                            <ActionMenu
-                              data={user}
-                              actions={(() => {
-                                if (user.status === 'DELETED') {
-                                  return [
-                                    {
-                                      label: 'Khôi phục tài khoản',
-                                      icon: <RotateCcw className="w-4 h-4" />,
-                                      onClick: (u) => handleOpenRestore(u),
-                                      color: 'success',
-                                      requiredPermission: 'USER:RESTORE',
-                                    },
-                                  ];
-                                }
-
-                                const actions: MenuAction[] = [
-                                  {
-                                    label: 'Xem chi tiết',
-                                    icon: <Eye className="w-4 h-4" />,
-                                    onClick: (u) => handleOpenView(u),
-                                    color: 'default',
-                                    requiredPermission: 'USER:READ',
-                                  },
-                                  {
-                                    label: 'Chỉnh sửa thông tin',
-                                    icon: <Edit className="w-4 h-4" />,
-                                    onClick: (u) => handleOpenEdit(u),
-                                    color: 'info',
-                                    requiredPermission: 'USER:UPDATE',
-                                  },
-                                  {
-                                    label: 'Phân quyền nâng cao',
-                                    icon: <ShieldCheck className="w-4 h-4" />,
-                                    onClick: (u) => navigate(`/iam/users/${u.id}/overrides`),
-                                    color: 'default',
-                                    requiredPermission: 'USER_PERMISSION:READ',
-                                  },
-                                ];
-
-                                if (user.status === 'PENDING_VERIFICATION') {
-                                  actions.push({
-                                    label: 'Gửi lại email kích hoạt',
-                                    icon: <Mail className="w-4 h-4" />,
-                                    onClick: (u) => handleResendEmail(u),
-                                    color: 'warning',
-                                    requiredPermission: 'USER:UPDATE',
-                                  });
-                                }
-
-                                actions.push({
-                                  label: 'Xóa tài khoản',
-                                  icon: <Trash2 className="w-4 h-4" />,
-                                  onClick: (u) => handleOpenDelete(u),
-                                  color: 'error',
-                                  requiredPermission: 'USER:DELETE',
-                                });
-
-                                return actions;
-                              })()}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
-                  <Pagination
-                    currentPage={page}
-                    pageSize={size}
-                    totalPage={totalPages}
-                    totalElements={totalFilteredUsers}
-                    handlePagination={setPage}
-                  />
-                </div>
-              </>
             )}
-          </div>
+            pagination={(
+              <div className="p-4 border-t bg-surface-container-low/10 border-outline-variant/10">
+                <Pagination
+                  currentPage={page}
+                  pageSize={size}
+                  totalPage={totalPages}
+                  totalElements={totalFilteredUsers}
+                  handlePagination={setPage}
+                />
+              </div>
+            )}
+          >
+            <div className="overflow-x-auto pb-4">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-surface-container-low/50">
+                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Họ tên</th>
+                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Email</th>
+                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Tên đăng nhập</th>
+                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Vai trò</th>
+                    <th className="px-6 py-4 text-[11px] font-bold tracking-widest uppercase text-on-surface/40 font-be-vietnam">Trạng thái</th>
+                    <th className="px-4 py-4 text-[11px] font-bold tracking-widest uppercase text-right text-on-surface/40 font-be-vietnam">Hành động</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/10">
+                  {users.map((user: User) => (
+                    <tr key={user.id} className="transition-colors group hover:bg-primary-brand/[0.02]">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary-brand/10 flex items-center justify-center text-sm font-bold text-primary-brand">
+                            {user.fullName.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="text-sm font-bold text-on-surface whitespace-nowrap">{user.fullName}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-on-surface/70">
+                        <div className="whitespace-nowrap" title={user.email}>{user.email}</div>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-on-surface/70 whitespace-nowrap">{user.username}</td>
+                      <td className="px-6 py-4 text-sm text-on-surface/70">
+                        <div className="flex flex-wrap gap-1">
+                          {user.roleNames.length > 0 ? (
+                            user.roleNames.map((role, idx) => (
+                              <span key={idx} className="whitespace-nowrap px-2 py-0.5 bg-surface-container-low rounded text-[10px] font-medium">
+                                {role}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-on-surface/40 italic text-xs">Chưa phân vai trò</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(user.status)}`}>
+                          {getStatusLabel(user.status)}
+                        </span>
+                      </td>
+                      <td className="px-10 py-4 text-right">
+                        <ActionMenu
+                          data={user}
+                          actions={(() => {
+                            if (user.status === 'DELETED') {
+                              return [
+                                {
+                                  label: 'Khôi phục tài khoản',
+                                  icon: <RotateCcw className="w-4 h-4" />,
+                                  onClick: (u) => handleOpenRestore(u),
+                                  color: 'success',
+                                  requiredPermission: 'USER:RESTORE',
+                                },
+                              ];
+                            }
+
+                            const actions: MenuAction[] = [
+                              {
+                                label: 'Xem chi tiết',
+                                icon: <Eye className="w-4 h-4" />,
+                                onClick: (u) => handleOpenView(u),
+                                color: 'default',
+                                requiredPermission: 'USER:READ',
+                              },
+                              {
+                                label: 'Chỉnh sửa thông tin',
+                                icon: <Edit className="w-4 h-4" />,
+                                onClick: (u) => handleOpenEdit(u),
+                                color: 'info',
+                                requiredPermission: 'USER:UPDATE',
+                              },
+                              {
+                                label: 'Phân quyền nâng cao',
+                                icon: <ShieldCheck className="w-4 h-4" />,
+                                onClick: (u) => navigate(`/iam/users/${u.id}/overrides`),
+                                color: 'default',
+                                requiredPermission: 'USER_PERMISSION:READ',
+                              },
+                            ];
+
+                            if (user.status === 'PENDING_VERIFICATION') {
+                              actions.push({
+                                label: 'Gửi lại email kích hoạt',
+                                icon: <Mail className="w-4 h-4" />,
+                                onClick: (u) => handleResendEmail(u),
+                                color: 'warning',
+                                requiredPermission: 'USER:UPDATE',
+                              });
+                            }
+
+                            actions.push({
+                              label: 'Xóa tài khoản',
+                              icon: <Trash2 className="w-4 h-4" />,
+                              onClick: (u) => handleOpenDelete(u),
+                              color: 'error',
+                              requiredPermission: 'USER:DELETE',
+                            });
+
+                            return actions;
+                          })()}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ListCardSection>
         </div>
       </div>
 
@@ -780,283 +774,21 @@ export default function UserManagementPage() {
         </div>
       </Modal>
 
-      {/* Shared Create/Edit Form Modal */}
-      <Modal
+      <UserFormModal
         isOpen={isFormOpen}
         onClose={handleCloseForm}
-        title={formMode === 'create' ? 'Tạo người dùng mới' : 'Chỉnh sửa người dùng'}
-        size="5xl"
-        footer={
-          <div className="flex items-center justify-end gap-3 w-full">
-            <button
-              className="px-6 py-2.5 text-sm font-bold rounded-xl text-on-surface/50 hover:text-error-brand hover:bg-error-brand/5 transition-all"
-              onClick={handleCloseForm}
-              type="button"
-            >
-              Hủy
-            </button>
-            <button
-              className="px-8 py-2.5 text-sm font-black text-white rounded-xl bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-              disabled={formMode === 'create' ? createUserMutation.isPending : updateUserMutation.isPending}
-              onClick={formMode === 'create' ? () => handleCreateUser(true) : handleUpdateUser}
-              type="button"
-            >
-              {formMode === 'create'
-                ? (createUserMutation.isPending ? 'Đang tạo...' : 'Tạo người dùng')
-                : (updateUserMutation.isPending ? 'Đang cập nhật...' : 'Cập nhật')}
-            </button>
-          </div>
-        }
-      >
-        <div className="space-y-6">
-          {formErrors.general ? (
-            <div className="rounded-xl border border-error-brand/20 bg-error-brand/5 px-4 py-3 text-sm text-error-brand flex items-center gap-2">
-              <span className="material-symbols-outlined text-[20px]">error</span>
-              <span>{formErrors.general}</span>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Column 1: Basic Info */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <UserCog className="w-5 h-5 text-primary-brand" />
-                <h3 className="text-lg font-bold text-slate-800 font-headline">Thông tin cơ bản</h3>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Username */}
-                <div className="col-span-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">
-                    Tên đăng nhập
-                  </label>
-                  <input
-                    className={`w-full bg-slate-50 border ${formErrors.username ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100/70`}
-                    type="text"
-                    placeholder="Nhập tên đăng nhập..."
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    disabled={formMode === 'edit'}
-                  />
-                  {formErrors.username && (
-                    <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">error</span>
-                      {formErrors.username}
-                    </p>
-                  )}
-                </div>
-
-                {/* Email */}
-                <div className="col-span-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">
-                    Email
-                  </label>
-                  <input
-                    className={`w-full bg-slate-50 border ${formErrors.email ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none`}
-                    type="email"
-                    placeholder="john@company.com"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  />
-                  {formErrors.email && (
-                    <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">error</span>
-                      {formErrors.email}
-                    </p>
-                  )}
-                </div>
-
-                {/* Full Name */}
-                <div className="col-span-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">
-                    Họ tên
-                  </label>
-                  <input
-                    className={`w-full bg-slate-50 border ${formErrors.fullName ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100/70`}
-                    type="text"
-                    placeholder="Nguyễn Văn A"
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    disabled={formMode === 'edit'}
-                  />
-                  {formErrors.fullName && (
-                    <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">error</span>
-                      {formErrors.fullName}
-                    </p>
-                  )}
-                </div>
-
-                {/* Phone */}
-                <div className="col-span-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">
-                    Số điện thoại
-                  </label>
-                  <input
-                    className={`w-full bg-slate-50 border ${formErrors.phone ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100/70`}
-                    type="tel"
-                    placeholder="0901234567"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    disabled={formMode === 'edit'}
-                  />
-                  {formErrors.phone && (
-                    <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">error</span>
-                      {formErrors.phone}
-                    </p>
-                  )}
-                </div>
-
-                {/* Position */}
-                <div className="col-span-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">
-                    Chức vụ
-                  </label>
-                  <input
-                    className={`w-full bg-slate-50 border border-transparent rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100/70`}
-                    type="text"
-                    placeholder="e.g. Trưởng phòng Kinh doanh"
-                    value={formData.position}
-                    onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                    disabled={formMode === 'edit'}
-                  />
-                </div>
-
-                {/* Department */}
-                <div className="col-span-1">
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">
-                    Phòng ban
-                  </label>
-                  <div className="relative">
-                    <select
-                      className={`w-full bg-slate-50 border ${formErrors.departmentId ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-slate-100/70`}
-                      value={formData.departmentId}
-                      onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                      disabled={formMode === 'edit'}
-                    >
-                      <option value="">Chọn phòng ban</option>
-                      {departments?.map((department: DepartmentOption) => (
-                        <option key={department.id} value={department.id}>
-                          {department.name} ({department.code})
-                        </option>
-                      ))}
-                    </select>
-                    <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                      expand_more
-                    </span>
-                  </div>
-                  {formErrors.departmentId && (
-                    <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">error</span>
-                      {formErrors.departmentId}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {formMode === 'edit' ? (
-                <div className="flex items-start gap-2.5 p-4 rounded-xl bg-primary-brand/[0.04] border border-primary-brand/10 text-xs text-primary-brand font-medium">
-                  <span className="material-symbols-outlined text-sm mt-0.5">info</span>
-                  <p className="leading-relaxed">
-                    Ở chế độ chỉnh sửa, hệ thống hiện hỗ trợ cập nhật <strong>Email</strong> và <strong>Vai trò</strong>. Các thông tin định danh khác không thể chỉnh sửa.
-                  </p>
-                </div>
-              ) : null}
-            </div>
-
-            {/* Column 2: Roles */}
-            <div className="lg:col-span-5 flex flex-col border border-slate-100 rounded-3xl bg-white overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <div className="p-6 pb-4">
-                <div className="flex items-center gap-3 mb-4">
-                  <Key className="w-5 h-5 text-primary-brand" />
-                  <h3 className="text-lg font-bold text-slate-800 font-headline">Gán vai trò</h3>
-                </div>
-
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-                    search
-                  </span>
-                  <input
-                    className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-transparent rounded-xl text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none"
-                    placeholder="Tìm kiếm vai trò..."
-                    type="text"
-                    value={roleSearch}
-                    onChange={(e) => setRoleSearch(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="px-6 pb-6 space-y-3 max-h-[300px] overflow-y-auto pr-1">
-                {filteredRoles.length > 0 ? (
-                  filteredRoles.map((role: any) => {
-                    const isChecked = formData.roleIds.includes(role.id);
-                    return (
-                      <label
-                        key={role.id}
-                        className={`flex items-start gap-4 p-4 rounded-2xl border-2 transition-all cursor-pointer ${
-                          isChecked
-                            ? 'border-primary-brand bg-primary-brand/[0.03]'
-                            : 'border-slate-100 bg-slate-50/50 hover:bg-white hover:border-slate-200'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          className="mt-1 rounded border-slate-300 text-primary-brand focus:ring-primary-brand h-5 w-5 cursor-pointer"
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setFormData((prev) => ({
-                              ...prev,
-                              roleIds: checked
-                                ? [...prev.roleIds, role.id]
-                                : prev.roleIds.filter((r) => r !== role.id),
-                            }));
-                          }}
-                        />
-                        <div>
-                          <div className={`text-sm font-bold transition-colors ${isChecked ? 'text-primary-brand' : 'text-slate-900'}`}>
-                            {role.name}
-                          </div>
-                          <div className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                            {role.description || `Vai trò ${role.name} trong hệ thống CRM.`}
-                          </div>
-                        </div>
-                      </label>
-                    );
-                  })
-                ) : (
-                  <div className="text-center py-8 text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    Không tìm thấy vai trò phù hợp
-                  </div>
-                )}
-              </div>
-
-              <div className="p-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 text-primary-brand font-bold">
-                  <span className="material-symbols-outlined text-[16px]">done_all</span>
-                  <span>{formData.roleIds.length} vai trò đã chọn</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/iam/roles')}
-                  className="font-bold text-primary-brand hover:underline flex items-center gap-1 transition-all"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
-                  Tạo vai trò mới
-                </button>
-              </div>
-
-              {formErrors.roleId && (
-                <div className="px-6 py-2 bg-error-brand/5 border-t border-error-brand/10 text-xs text-error-brand font-bold flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-xs">error</span>
-                  {formErrors.roleId}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </Modal>
+        mode={formMode}
+        formData={formData}
+        formErrors={formErrors}
+        roleSearch={roleSearch}
+        setRoleSearch={setRoleSearch}
+        departments={departments}
+        filteredRoles={filteredRoles}
+        onNavigateRoles={() => navigate('/iam/roles')}
+        onSubmit={formMode === 'create' ? () => handleCreateUser(true) : handleUpdateUser}
+        isPending={formMode === 'create' ? createUserMutation.isPending : updateUserMutation.isPending}
+        setFormData={setFormData}
+      />
 
       {/* Delete Modal */}
       <Modal

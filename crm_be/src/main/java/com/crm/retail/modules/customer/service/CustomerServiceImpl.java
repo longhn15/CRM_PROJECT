@@ -37,7 +37,8 @@ public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
-    private final com.crm.retail.common.service.EmailService emailService;
+    private final CustomerCodeService customerCodeService;
+    private final CustomerNotificationService customerNotificationService;
 
     @Override
     @Transactional(readOnly = true)
@@ -109,7 +110,7 @@ public class CustomerServiceImpl implements CustomerService {
         Customer customer = customerMapper.toEntity(request);
 
         // Generate unique customer code with prefix CUS and 4-digit zero padding
-        String generatedCode = generateNextCustomerCode();
+        String generatedCode = customerCodeService.generateNextCustomerCode();
         customer.setCode(generatedCode);
         // set createdBy/updatedBy for addresses if present
         if (customer.getAddresses() != null) {
@@ -128,18 +129,7 @@ public class CustomerServiceImpl implements CustomerService {
         log.info("Customer created successfully with id: {}", saved.getId());
 
         // send notification email (non-blocking)
-        if (saved.getEmail() != null && !saved.getEmail().isEmpty()) {
-            try {
-                String subject = "[CRM] Thông báo: Tài khoản khách hàng đã được tạo";
-                String html = String.format(
-                    "<p>Chào bạn,</p><p>Khách hàng <b>%s</b> đã được tạo trong hệ thống CRM với mã <b>%s</b>.</p><p>Nếu bạn không thực hiện yêu cầu này, vui lòng liên hệ quản trị viên.</p>",
-                    saved.getFullName(), saved.getCode()
-                );
-                emailService.sendEmail(saved.getEmail(), subject, html);
-            } catch (Exception ex) {
-                log.warn("Failed to send notification email to {}: {}", saved.getEmail(), ex.getMessage());
-            }
-        }
+        customerNotificationService.sendCreatedNotification(saved);
 
         return customerMapper.toResponse(saved);
     }
@@ -214,17 +204,9 @@ public class CustomerServiceImpl implements CustomerService {
     public void deleteCustomer(String id, String currentUserId) {
         log.info("Soft deleting customer with id: {}", id);
 
-        Customer customer = customerRepository.findById(id)
-            .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Customer not found with id: " + id));
-
-        if (customer.getStatus() == CustomerStatus.DELETED) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED, "Customer is already deleted");
-        }
-
-        customer.setStatus(CustomerStatus.DELETED);
-        customer.setUpdatedBy(currentUserId);
-        customer.setUpdatedAt(LocalDateTime.now());
-        customerRepository.save(customer);
+        Customer customer = findCustomerOrThrow(id);
+        ensureCustomerNotDeleted(customer);
+        markCustomerAsDeleted(customer, currentUserId);
 
         log.info("Customer soft deleted successfully with id: {}", id);
     }
@@ -232,20 +214,11 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     @Transactional
     public CustomerResponse restoreCustomer(String id, String currentUserId) {
-        log.info("Restoring customer with id: {}", id);
+        log.info("Restoring soft-deleted customer with id: {}", id);
 
-        Customer customer = customerRepository.findById(id)
-            .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Customer not found with id: " + id));
-
-        if (customer.getStatus() != CustomerStatus.DELETED) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED, "Customer is not deleted");
-        }
-
-        customer.setStatus(CustomerStatus.ACTIVE);
-        customer.setUpdatedBy(currentUserId);
-        customer.setUpdatedAt(LocalDateTime.now());
-
-        Customer restored = customerRepository.save(customer);
+        Customer customer = findCustomerOrThrow(id);
+        ensureCustomerDeleted(customer);
+        Customer restored = markCustomerAsActive(customer, currentUserId);
         log.info("Customer restored successfully with id: {}", restored.getId());
 
         return customerMapper.toResponse(restored);
@@ -269,44 +242,38 @@ public class CustomerServiceImpl implements CustomerService {
         return customerRepository.existsByEmailAndIdNot(email, excludeId);
     }
 
-    /**
-     * Generate next customer code with prefix CUS and 4-digit padding.
-     * Example: CUS0001, CUS0002
-     */
-    private synchronized String generateNextCustomerCode() {
-        final String prefix = "CUS";
-        final int padding = 4;
-
-        // Robust max-number extraction to handle legacy malformed codes like CUSABC.
-        int max = 0;
-        java.util.List<Customer> existing = customerRepository.findAllByCodeStartingWith(prefix);
-        for (Customer c : existing) {
-            String code = c.getCode();
-            if (code == null || !code.startsWith(prefix)) {
-                continue;
-            }
-            String numPart = code.substring(prefix.length());
-            if (!numPart.matches("\\d+")) {
-                continue;
-            }
-            try {
-                int n = Integer.parseInt(numPart);
-                if (n > max) {
-                    max = n;
-                }
-            } catch (NumberFormatException ignored) {
-                // ignore malformed large values
-            }
-        }
-
-        int next = max + 1;
-        String candidate = String.format(prefix + "%0" + padding + "d", next);
-        while (customerRepository.existsByCode(candidate)) {
-            next++;
-            candidate = String.format(prefix + "%0" + padding + "d", next);
-        }
-        return candidate;
+    private Customer findCustomerOrThrow(String id) {
+        return customerRepository.findById(id)
+            .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Customer not found with id: " + id));
     }
+
+    private void ensureCustomerNotDeleted(Customer customer) {
+        if (customer.getStatus() == CustomerStatus.DELETED) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Customer is already soft-deleted");
+        }
+    }
+
+    private void ensureCustomerDeleted(Customer customer) {
+        if (customer.getStatus() != CustomerStatus.DELETED) {
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "Customer is not soft-deleted");
+        }
+    }
+
+    private void markCustomerAsDeleted(Customer customer, String currentUserId) {
+        customer.setStatus(CustomerStatus.DELETED);
+        customer.setUpdatedBy(currentUserId);
+        customer.setUpdatedAt(LocalDateTime.now());
+        customerRepository.save(customer);
+    }
+
+    private Customer markCustomerAsActive(Customer customer, String currentUserId) {
+        customer.setStatus(CustomerStatus.ACTIVE);
+        customer.setUpdatedBy(currentUserId);
+        customer.setUpdatedAt(LocalDateTime.now());
+        return customerRepository.save(customer);
+    }
+
+    // Customer code generation moved to `CustomerCodeService`.
 
     private void normalizeDefaultAddress(List<CustomerAddress> addresses) {
         if (addresses == null || addresses.isEmpty()) {

@@ -6,6 +6,8 @@ import { Customer } from '../../../types/customer';
 import { Button, EmptyState, Modal, Pagination, SearchInput } from '../../../components/common';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import ActionMenu, { MenuAction } from '../../../components/common/ActionMenu';
+import CustomerFormModal from '../components/CustomerFormModal';
+import ListCardSection from '../../../components/common/ListCardSection';
 
 type FormMode = 'create' | 'edit';
 
@@ -429,14 +431,10 @@ const CustomerListPage: React.FC = () => {
           </div>
         </div>
 
-        {isFetching ? (
-          <div className="px-6 py-2 text-xs font-bold tracking-widest uppercase text-on-surface/40 border-b border-outline-variant/10 bg-surface-container-low/20">
-            Đang cập nhật danh sách...
-          </div>
-        ) : null}
-
-        <div className="bg-white rounded-[32px] border border-outline-variant/10 shadow-[0px_20px_50px_rgba(0,0,0,0.04)] overflow-hidden">
-          {customers.length === 0 ? (
+        <ListCardSection
+          isFetching={isFetching}
+          isEmpty={customers.length === 0}
+          emptyContent={(
             <div className="p-6">
               <EmptyState
                 title={showDeleted ? 'Không có khách hàng trong thùng rác' : 'Chưa có khách hàng nào'}
@@ -444,184 +442,86 @@ const CustomerListPage: React.FC = () => {
                 action={<Button variant="primary" icon={<Plus className="w-4 h-4" />} onClick={openCreate}>Tạo khách hàng</Button>}
               />
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-outline-variant/10 bg-surface-container-low/20">
-                    <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Code</th>
-                    <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Tên</th>
-                    <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Số điện thoại</th>
-                    <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Email</th>
-                    <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Trạng thái</th>
-                    <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40 text-right">Hành động</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {customers.map((customer) => (
-                    (() => {
-                      const customerCode = customer.code ?? customer.customerCode;
-                      const customerPhone = customer.phone ?? customer.phoneNumber;
-
-                      return (
-                    <tr key={customer.id} className="border-b border-outline-variant/5 hover:bg-surface-container-low/30 transition-colors">
-                      <td className="px-6 py-4 align-top font-bold text-on-surface">{customerCode}</td>
-                      <td className="px-6 py-4 align-top">
-                        <div className="font-bold text-on-surface">{customer.fullName}</div>
-                        <div className="text-xs text-on-surface/50">{(customer as any).genderCode || '-'}</div>
-                      </td>
-                      <td className="px-6 py-4 align-top text-on-surface/70">{customerPhone ?? '-'}</td>
-                      <td className="px-6 py-4 align-top text-on-surface/70">{customer.email ?? '-'}</td>
-                      <td className="px-6 py-4 align-top">
-                        <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${getStatusBadgeClass(customer.status)}`}>
-                          {getStatusLabel(customer.status)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 align-top text-right">
-                        <div className="inline-flex items-center gap-2" data-menuid={customer.id}>
-                          <ActionMenu actions={actionsForRow(customer)} data={customer} />
-                        </div>
-                      </td>
-                    </tr>
-                      );
-                    })()
-                  ))}
-                </tbody>
-              </table>
-
-              <Pagination
-                currentPage={page}
-                pageSize={size}
-                totalPage={totalPages}
-                totalElements={totalElements}
-                handlePagination={(nextPage) => setPage(nextPage)}
-              />
-            </div>
           )}
-        </div>
+          pagination={(
+            totalElements > 0 ? (
+              <div className="px-6 py-4 border-t border-outline-variant/10 bg-surface-container-lowest/50">
+                <Pagination
+                  currentPage={page}
+                  pageSize={size}
+                  totalPage={totalPages}
+                  totalElements={totalElements}
+                  handlePagination={(nextPage) => setPage(nextPage)}
+                />
+              </div>
+            ) : null
+          )}
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-outline-variant/10 bg-surface-container-low/20">
+                  <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Code</th>
+                  <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Tên</th>
+                  <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Số điện thoại</th>
+                  <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Email</th>
+                  <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40">Trạng thái</th>
+                  <th className="px-6 py-4 text-xs font-black tracking-[0.18em] uppercase text-on-surface/40 text-right">Hành động</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.map((customer) => (
+                  (() => {
+                    const customerCode = customer.code ?? customer.customerCode;
+                    const customerPhone = customer.phone ?? customer.phoneNumber;
+
+                    return (
+                  <tr key={customer.id} className="border-b border-outline-variant/5 hover:bg-surface-container-low/30 transition-colors">
+                    <td className="px-6 py-4 align-top font-bold text-on-surface">{customerCode}</td>
+                    <td className="px-6 py-4 align-top">
+                      <div className="font-bold text-on-surface">{customer.fullName}</div>
+                      <div className="text-xs text-on-surface/50">{(customer as any).genderCode || '-'}</div>
+                    </td>
+                    <td className="px-6 py-4 align-top text-on-surface/70">{customerPhone ?? '-'}</td>
+                    <td className="px-6 py-4 align-top text-on-surface/70">{customer.email ?? '-'}</td>
+                    <td className="px-6 py-4 align-top">
+                      <span className={`inline-flex px-3 py-1 rounded-full text-xs font-bold ${getStatusBadgeClass(customer.status)}`}>
+                        {getStatusLabel(customer.status)}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 align-top text-right">
+                      <div className="inline-flex items-center gap-2" data-menuid={customer.id}>
+                        <ActionMenu actions={actionsForRow(customer)} data={customer} />
+                      </div>
+                    </td>
+                  </tr>
+                    );
+                  })()
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </ListCardSection>
       </div>
 
-      <Modal
+      <CustomerFormModal
         isOpen={isFormOpen}
         onClose={() => {
           setIsFormOpen(false);
           setEditCustomerId(null);
         }}
-        title={formMode === 'create' ? 'Tạo khách hàng' : 'Chỉnh sửa khách hàng'}
-        size="xl"
-        footer={
-          <div className="flex justify-end gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setIsFormOpen(false);
-                setEditCustomerId(null);
-              }}
-            >
-              Hủy
-            </Button>
-            <Button type="button" variant="primary" onClick={handleSubmit}>{formMode === 'create' ? 'Tạo mới' : 'Lưu thay đổi'}</Button>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          {formMode === 'edit' && isLoadingEditCustomer ? (
-            <div className="text-sm text-on-surface/60">Đang tải chi tiết khách hàng...</div>
-          ) : null}
-
-          {selectedCustomer && formMode === 'edit' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Code</label>
-              <input readOnly value={selectedCustomer.code ?? selectedCustomer.customerCode ?? ''} className="w-full px-3 py-2 border rounded-md bg-gray-50" />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Họ tên</label>
-            <input value={formData.fullName} onChange={(e) => updateField('fullName', e.target.value)} className="w-full px-3 py-2 border rounded-md" />
-            {formErrors.fullName && <div className="text-sm text-red-600">{formErrors.fullName}</div>}
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Số điện thoại</label>
-              <input value={formData.phone} onChange={(e) => updateField('phone', e.target.value)} className="w-full px-3 py-2 border rounded-md" />
-              {formErrors.phone && <div className="text-sm text-red-600">{formErrors.phone}</div>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input value={formData.email} onChange={(e) => updateField('email', e.target.value)} className="w-full px-3 py-2 border rounded-md" />
-              {formErrors.email && <div className="text-sm text-red-600">{formErrors.email}</div>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Giới tính</label>
-              <select value={formData.genderCode} onChange={(e) => updateField('genderCode', e.target.value)} className="w-full px-3 py-2 border rounded-md">
-                <option value="">-- Chọn --</option>
-                <option value="MALE">Nam</option>
-                <option value="FEMALE">Nữ</option>
-                <option value="OTHER">Khác</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Ngày sinh</label>
-            <input type="date" value={formData.dob} onChange={(e) => updateField('dob', e.target.value)} className="w-44 px-3 py-2 border rounded-md" />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="font-semibold">Địa chỉ</h4>
-              <Button type="button" variant="ghost" onClick={addAddress}>Thêm địa chỉ</Button>
-            </div>
-
-            {formData.addresses.length === 0 ? (
-              <div className="text-sm text-gray-500">Chưa có địa chỉ</div>
-            ) : (
-              <div className="space-y-3">
-                {formData.addresses.map((address: any) => (
-                  <div key={address.id} className="p-3 border rounded-md">
-                    <div className="grid grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-sm text-gray-700">Người nhận</label>
-                        <input value={address.recipientName} onChange={(e) => updateAddress(address.id, 'recipientName', e.target.value)} className="w-full px-2 py-1 border rounded-md" />
-                      </div>
-                      <div>
-                        <label className="block text-sm text-gray-700">SĐT</label>
-                        <input value={address.phone} onChange={(e) => updateAddress(address.id, 'phone', e.target.value)} className="w-full px-2 py-1 border rounded-md" />
-                      </div>
-                      <div className="flex items-end justify-end">
-                        <Button type="button" variant="ghost" onClick={() => removeAddress(address.id)}>Xóa</Button>
-                      </div>
-                    </div>
-                    <div className="mt-2">
-                      <label className="block text-sm text-gray-700">Địa chỉ</label>
-                      <input value={address.addressLine} onChange={(e) => updateAddress(address.id, 'addressLine', e.target.value)} className="w-full px-2 py-1 border rounded-md" />
-                    </div>
-                    <div className="grid grid-cols-3 gap-3 mt-2">
-                      <input value={address.ward} onChange={(e) => updateAddress(address.id, 'ward', e.target.value)} placeholder="Phường/Xã" className="px-2 py-1 border rounded-md" />
-                      <input value={address.district} onChange={(e) => updateAddress(address.id, 'district', e.target.value)} placeholder="Quận/Huyện" className="px-2 py-1 border rounded-md" />
-                      <input value={address.province} onChange={(e) => updateAddress(address.id, 'province', e.target.value)} placeholder="Tỉnh/Thành phố" className="px-2 py-1 border rounded-md" />
-                    </div>
-                    <div className="mt-2">
-                      <label className="inline-flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="defaultAddress"
-                          checked={address.isDefault}
-                          onChange={() => setDefaultAddress(address.id)}
-                        />
-                        <span className="text-sm">Mặc định</span>
-                      </label>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </Modal>
+        onSubmit={handleSubmit}
+        mode={formMode}
+        selectedCustomer={selectedCustomer}
+        isLoadingEditCustomer={isLoadingEditCustomer}
+        formData={formData}
+        formErrors={formErrors}
+        onUpdateField={updateField}
+        onAddAddress={addAddress}
+        onRemoveAddress={removeAddress}
+        onUpdateAddress={updateAddress}
+        onSetDefaultAddress={setDefaultAddress}
+      />
 
       <Modal
         isOpen={showDeleteModal}
