@@ -463,6 +463,7 @@ export default function BrandManagementPage() {
                                       icon: <RotateCcw className="w-4 h-4" />,
                                       onClick: (b) => handleOpenRestore(b),
                                       color: 'success',
+                                      requiredPermission: 'BRAND:RESTORE',
                                     },
                                   ];
                                 }
@@ -473,18 +474,21 @@ export default function BrandManagementPage() {
                                     icon: <Eye className="w-4 h-4" />,
                                     onClick: (b) => handleOpenView(b),
                                     color: 'default',
+                                    requiredPermission: 'BRAND:READ',
                                   },
                                   {
                                     label: 'Chỉnh sửa thông tin',
                                     icon: <Edit className="w-4 h-4" />,
                                     onClick: (b) => handleOpenEdit(b),
                                     color: 'info',
+                                    requiredPermission: 'BRAND:UPDATE',
                                   },
                                   {
                                     label: 'Xóa thương hiệu',
                                     icon: <Trash2 className="w-4 h-4" />,
                                     onClick: (b) => handleOpenDelete(b),
                                     color: 'error',
+                                    requiredPermission: 'BRAND:DELETE',
                                   }
                                 ];
 

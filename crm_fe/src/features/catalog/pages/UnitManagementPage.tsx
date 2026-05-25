@@ -455,6 +455,7 @@ export default function UnitManagementPage() {
                                       icon: <RotateCcw className="w-4 h-4" />,
                                       onClick: (u) => handleOpenRestore(u),
                                       color: 'success',
+                                      requiredPermission: 'UNIT:RESTORE',
                                     },
                                   ];
                                 }
@@ -465,18 +466,21 @@ export default function UnitManagementPage() {
                                     icon: <Eye className="w-4 h-4" />,
                                     onClick: (u) => handleOpenView(u),
                                     color: 'default',
+                                    requiredPermission: 'UNIT:READ',
                                   },
                                   {
                                     label: 'Chỉnh sửa thông tin',
                                     icon: <Edit className="w-4 h-4" />,
                                     onClick: (u) => handleOpenEdit(u),
                                     color: 'info',
+                                    requiredPermission: 'UNIT:UPDATE',
                                   },
                                   {
                                     label: 'Xóa đơn vị tính',
                                     icon: <Trash2 className="w-4 h-4" />,
                                     onClick: (u) => handleOpenDelete(u),
                                     color: 'error',
+                                    requiredPermission: 'UNIT:DELETE',
                                   }
                                 ];
 

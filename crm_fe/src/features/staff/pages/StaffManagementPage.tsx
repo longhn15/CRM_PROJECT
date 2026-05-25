@@ -376,11 +376,13 @@ export default function StaffManagementPage() {
                             label: 'Xem chi tiết',
                             icon: <Eye className="w-4 h-4" />,
                             onClick: () => handleOpenView(staff),
+                            requiredPermission: 'USER:READ',
                           },
                           {
                             label: 'Chỉnh sửa thông tin',
                             icon: <Edit className="w-4 h-4" />,
                             onClick: () => handleOpenEdit(staff),
+                            requiredPermission: 'USER:UPDATE',
                           }
                         ]}
                       />

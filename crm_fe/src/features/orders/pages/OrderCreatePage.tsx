@@ -56,7 +56,7 @@ const OrderCreatePage: React.FC = () => {
   };
 
   const handleAddItem = () => {
-    const product = products.find((item) => item.id === selectedProductId);
+    const product = products.find((item: Product) => item.id === selectedProductId);
     if (!product) return;
 
     setItems((currentItems) => {
@@ -172,7 +172,7 @@ const OrderCreatePage: React.FC = () => {
                   {products.length === 0 ? (
                     <div className="p-4 text-sm text-gray-500">Không có sản phẩm active phù hợp.</div>
                   ) : (
-                    products.map((product) => (
+                    products.map((product: Product) => (
                       <button
                         key={product.id}
                         type="button"

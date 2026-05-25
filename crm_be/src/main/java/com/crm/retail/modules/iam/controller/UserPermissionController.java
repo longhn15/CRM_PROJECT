@@ -36,8 +36,7 @@ public class UserPermissionController {
     }
 
     @GetMapping("/{userId}/permissions")
-    // TODO: Restore @PreAuthorize after granting USER_PERMISSION:READ to appropriate roles
-    // @PreAuthorize("hasAuthority('USER_PERMISSION:READ')")
+    @PreAuthorize("hasAuthority('USER_PERMISSION:READ')")
     public ApiSuccessResponse<UserPermissionsResponse> getUserPermissions(
             @PathVariable String userId,
             @RequestParam(required = false) String keyword,

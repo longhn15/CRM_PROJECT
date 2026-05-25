@@ -269,15 +269,15 @@ const CustomerListPage: React.FC = () => {
   const actionsForRow = (customer: Customer): MenuAction[] => {
     if (customer.status === 'DELETED') {
       return [
-        { label: 'Xem danh sách nhận hàng', icon: <MapPin className="w-4 h-4" />, onClick: () => openViewAddresses(customer), color: 'info' },
-        { label: 'Khôi phục', icon: <RotateCcw className="w-4 h-4" />, onClick: () => openRestore(customer), color: 'success' },
+        { label: 'Xem danh sách nhận hàng', icon: <MapPin className="w-4 h-4" />, onClick: () => openViewAddresses(customer), color: 'info', requiredPermission: 'CUSTOMER:READ' },
+        { label: 'Khôi phục', icon: <RotateCcw className="w-4 h-4" />, onClick: () => openRestore(customer), color: 'success', requiredPermission: 'CUSTOMER:RESTORE' },
       ];
     }
 
     return [
-      { label: 'Xem danh sách nhận hàng', icon: <MapPin className="w-4 h-4" />, onClick: () => openViewAddresses(customer), color: 'info' },
-      { label: 'Chỉnh sửa', icon: <Edit2 className="w-4 h-4" />, onClick: () => openEdit(customer) },
-      { label: 'Xóa', icon: <Trash2 className="w-4 h-4" />, onClick: () => openDelete(customer), color: 'error' },
+      { label: 'Xem danh sách nhận hàng', icon: <MapPin className="w-4 h-4" />, onClick: () => openViewAddresses(customer), color: 'info', requiredPermission: 'CUSTOMER:READ' },
+      { label: 'Chỉnh sửa', icon: <Edit2 className="w-4 h-4" />, onClick: () => openEdit(customer), requiredPermission: 'CUSTOMER:UPDATE' },
+      { label: 'Xóa', icon: <Trash2 className="w-4 h-4" />, onClick: () => openDelete(customer), color: 'error', requiredPermission: 'CUSTOMER:DELETE' },
     ];
   };
 

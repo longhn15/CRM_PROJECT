@@ -44,7 +44,7 @@ export const routes = [
   {
     path: '/iam/roles',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['ROLE:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <RoleManagement />
@@ -56,7 +56,7 @@ export const routes = [
   {
     path: '/iam/roles/create',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['ROLE:CREATE']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <CreateRole />
@@ -68,7 +68,7 @@ export const routes = [
   {
     path: '/iam/roles/:roleId/permissions',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['ROLE:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <PermissionMatrix />
@@ -80,7 +80,7 @@ export const routes = [
   {
     path: '/iam/permissions',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['PERMISSION:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <PermissionManagement />
@@ -92,7 +92,7 @@ export const routes = [
   {
     path: '/users',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['USER:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <UserManagementPage />
@@ -104,7 +104,7 @@ export const routes = [
   {
     path: '/iam/modules',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['MODULE:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <ModuleManagement />
@@ -116,7 +116,7 @@ export const routes = [
   {
     path: '/iam/resources',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['RESOURCE:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <ResourceManagement />
@@ -128,7 +128,7 @@ export const routes = [
   {
     path: '/iam/actions',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['ACTION:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <ActionManagement />
@@ -140,7 +140,7 @@ export const routes = [
   {
     path: '/iam/users/:userId/overrides',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute requiredPermissions={['USER_PERMISSION:READ']}>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <UserOverrides />

@@ -66,6 +66,7 @@ public class DataInitializer implements CommandLineRunner {
         createModuleIfNotExist("AUTH", "Authentication", "Quản lý xác thực và bảo mật.");
         createModuleIfNotExist("CATALOG", "Catelog Management", "Quản lý danh mục, sản phẩm, và kho hàng.");
         createModuleIfNotExist("ORDER", "Order Management", "Quản lý đơn hàng và trạng thái thanh toán.");
+        createModuleIfNotExist("MEDIA", "Media Management", "Quản lý tải lên và tệp media.");
         createModuleIfNotExist("DASHBOARD", "Dashboard", "Quản lý số liệu tổng quan và báo cáo.");
     }
 
@@ -104,12 +105,13 @@ public class DataInitializer implements CommandLineRunner {
         createResourceIfNotExist("PRODUCT", "Sản phẩm", "CATALOG");
         createResourceIfNotExist("PROMOTION", "Khuyến mãi", "CATALOG");
         createResourceIfNotExist("ORDER", "Đơn hàng", "ORDER");
+        createResourceIfNotExist("MEDIA", "Tệp media", "MEDIA");
         createResourceIfNotExist("DASHBOARD", "Dashboard", "DASHBOARD");
     }
 
     private void initPermissions() {
         // Core permissions
-        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND", "PRODUCT", "PROMOTION", "ORDER", "DASHBOARD"};
+        String[] resources = {"AUTH", "USER", "DEPARTMENT", "CUSTOMER", "ROLE", "PERMISSION", "MODULE", "RESOURCE", "ACTION", "USER_ROLE", "USER_PERMISSION", "CATEGORY", "UNIT", "BRAND", "PRODUCT", "PROMOTION", "ORDER", "MEDIA", "DASHBOARD"};
         String[] actions = {"CREATE", "READ", "UPDATE", "DELETE", "RESTORE", "APPROVE", "ASSIGN"};
 
         for (String res : resources) {

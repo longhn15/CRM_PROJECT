@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreVertical } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useAuthStore } from '../../stores/authStore';
 
 export interface MenuAction {
   label: string;
@@ -9,6 +10,8 @@ export interface MenuAction {
   onClick: (data: any) => void;
   color?: 'error' | 'success' | 'info' | 'warning' | 'default';
   disabled?: boolean;
+  requiredPermission?: string;
+  requiredPermissions?: string[];
 }
 
 interface ActionMenuProps {
@@ -21,6 +24,16 @@ const ActionMenu: React.FC<ActionMenuProps> = ({ actions, data }) => {
   const [coords, setCoords] = useState({ top: 0, right: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const permissions = useAuthStore((state) => state.user?.permissions ?? []);
+
+  const visibleActions = actions.filter((action) => {
+    const requiredPermissions = action.requiredPermissions ?? (action.requiredPermission ? [action.requiredPermission] : []);
+    return requiredPermissions.length === 0 || requiredPermissions.some((permission) => permissions.includes(permission));
+  });
+
+  if (visibleActions.length === 0) {
+    return null;
+  }
 
   const updateCoords = () => {
     if (triggerRef.current) {
@@ -117,7 +130,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({ actions, data }) => {
               }}
             >
               <div className="flex flex-col gap-1">
-                {actions.map((action, index) => (
+                {visibleActions.map((action, index) => (
                   <button
                     key={index}
                     disabled={action.disabled}

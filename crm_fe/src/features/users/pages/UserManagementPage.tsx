@@ -601,6 +601,7 @@ export default function UserManagementPage() {
                                       icon: <RotateCcw className="w-4 h-4" />,
                                       onClick: (u) => handleOpenRestore(u),
                                       color: 'success',
+                                      requiredPermission: 'USER:RESTORE',
                                     },
                                   ];
                                 }
@@ -611,18 +612,21 @@ export default function UserManagementPage() {
                                     icon: <Eye className="w-4 h-4" />,
                                     onClick: (u) => handleOpenView(u),
                                     color: 'default',
+                                    requiredPermission: 'USER:READ',
                                   },
                                   {
                                     label: 'Chỉnh sửa thông tin',
                                     icon: <Edit className="w-4 h-4" />,
                                     onClick: (u) => handleOpenEdit(u),
                                     color: 'info',
+                                    requiredPermission: 'USER:UPDATE',
                                   },
                                   {
                                     label: 'Phân quyền nâng cao',
                                     icon: <ShieldCheck className="w-4 h-4" />,
                                     onClick: (u) => navigate(`/iam/users/${u.id}/overrides`),
                                     color: 'default',
+                                    requiredPermission: 'USER_PERMISSION:READ',
                                   },
                                 ];
 
@@ -632,6 +636,7 @@ export default function UserManagementPage() {
                                     icon: <Mail className="w-4 h-4" />,
                                     onClick: (u) => handleResendEmail(u),
                                     color: 'warning',
+                                    requiredPermission: 'USER:UPDATE',
                                   });
                                 }
 
@@ -640,6 +645,7 @@ export default function UserManagementPage() {
                                   icon: <Trash2 className="w-4 h-4" />,
                                   onClick: (u) => handleOpenDelete(u),
                                   color: 'error',
+                                  requiredPermission: 'USER:DELETE',
                                 });
 
                                 return actions;

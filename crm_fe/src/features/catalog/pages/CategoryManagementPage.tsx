@@ -538,6 +538,7 @@ export default function CategoryManagementPage() {
                                       icon: <RotateCcw className="w-4 h-4" />,
                                       onClick: (c) => handleOpenRestore(c),
                                       color: 'success',
+                                      requiredPermission: 'CATEGORY:RESTORE',
                                     },
                                   ];
                                 }
@@ -548,18 +549,21 @@ export default function CategoryManagementPage() {
                                     icon: <Eye className="w-4 h-4" />,
                                     onClick: (c) => handleOpenView(c),
                                     color: 'default',
+                                    requiredPermission: 'CATEGORY:READ',
                                   },
                                   {
                                     label: 'Chỉnh sửa thông tin',
                                     icon: <Edit className="w-4 h-4" />,
                                     onClick: (c) => handleOpenEdit(c),
                                     color: 'info',
+                                    requiredPermission: 'CATEGORY:UPDATE',
                                   },
                                   {
                                     label: 'Xóa danh mục',
                                     icon: <Trash2 className="w-4 h-4" />,
                                     onClick: (c) => handleOpenDelete(c),
                                     color: 'error',
+                                    requiredPermission: 'CATEGORY:DELETE',
                                   }
                                 ];
 
