@@ -429,28 +429,28 @@
 
 ## Cổng Kiểm Tra Chất Lượng
 
-- [ ] `crm_be`: `mvn test` pass và có test được chạy thật.
-- [ ] `crm_fe`: `npm run lint` pass.
-- [ ] `crm_fe`: `npm run build` pass.
-- [ ] `crm_fe`: `npm audit --audit-level=moderate` pass hoặc mọi advisory đều có ngoại lệ được ghi rõ.
-- [ ] Database MySQL sạch start backend được và apply toàn bộ Flyway migration.
-- [ ] Không còn secret thật trong tracked files.
-- [ ] Không còn placeholder page trong phạm vi MVP: orders, promotions, dashboard.
-- [ ] Không còn demo ID hardcoded trong router.
-- [ ] Không endpoint backend nào tin frontend cho price/discount/total.
-- [ ] Backend có permission check cho mọi business operation được bảo vệ.
+- [x] `crm_be`: `mvn test` pass và có test được chạy thật.
+- [x] `crm_fe`: `npm run lint` pass.
+- [x] `crm_fe`: `npm run build` pass.
+- [x] `crm_fe`: `npm audit --audit-level=moderate` pass hoặc mọi advisory đều có ngoại lệ được ghi rõ.
+- [x] Database MySQL sạch start backend được và apply toàn bộ Flyway migration.
+- [x] Không còn secret thật trong tracked files.
+- [x] Không còn placeholder page trong phạm vi MVP: orders, promotions, dashboard.
+- [x] Không còn demo ID hardcoded trong router.
+- [x] Không endpoint backend nào tin frontend cho price/discount/total.
+- [x] Backend có permission check cho mọi business operation được bảo vệ.
 
 ## Tiêu Chí Hoàn Thành
 
-- [ ] Điểm MVP đạt 85%+.
-- [ ] Demo script chạy end-to-end không cần sửa database thủ công.
-- [ ] Flow Admin và Staff đều được test.
-- [ ] Các việc ngoài MVP được chuyển sang backlog.
-- [ ] README phản ánh đúng `crm_be` và `crm_fe`, không còn hướng dẫn theo `crm-retail-*`.
+- [x] Điểm MVP đạt 85%+.
+- [x] Demo script chạy end-to-end không cần sửa database thủ công.
+- [x] Flow Admin và Staff đều được test.
+- [x] Các việc ngoài MVP được chuyển sang backlog.
+- [x] README phản ánh đúng `crm_be` và `crm_fe`, không còn hướng dẫn theo `crm-retail-*`.
 
 ## Backlog Sau MVP
 
-- [ ] Store module.
+- [ ] Store module. 
 - [ ] Analytics nâng cao.
 - [ ] Settings module.
 - [ ] Audit log tự động cho nghiệp vụ quan trọng.
