@@ -10,7 +10,7 @@ const PageContainer: React.FC<PageContainerProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`p-6 md:p-8 max-w-7xl mx-auto ${className}`}>
+    <div className={`${className}`}>
       {children}
     </div>
   );

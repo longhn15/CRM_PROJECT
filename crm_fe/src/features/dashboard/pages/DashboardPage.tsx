@@ -1,38 +1,65 @@
 import React from 'react';
-import { PageHeader, Button } from '../../../components/common';
+import { PageHeader, Button, EmptyState, Spinner } from '../../../components/common';
 import { PageContainer } from '../../../app/layouts';
+import { useDashboardSummary, useRevenue, useTopProducts } from '../../../hooks/useDashboard';
+import KpiGrid from '../components/KpiGrid';
+import RevenueChart from '../components/RevenueChart';
+import TopProductsTable from '../components/TopProductsTable';
 
 const DashboardPage: React.FC = () => {
+  const summaryQuery = useDashboardSummary();
+  const revenueQuery = useRevenue(7);
+  const topProductsQuery = useTopProducts(5);
+
+  const isLoading = summaryQuery.isLoading || revenueQuery.isLoading || topProductsQuery.isLoading;
+  const hasError = summaryQuery.isError || revenueQuery.isError || topProductsQuery.isError;
+
   return (
-    <PageContainer>
-      <PageHeader
-        title="Dashboard"
-        description="Welcome to CRM Retail. Here's your business overview."
-      />
+    <PageContainer className="max-w-[1600px] w-full">
+      <div className="flex items-center justify-between gap-4 mb-8">
+        <PageHeader
+          title="Dashboard"
+          description="Welcome to CRM Retail. Here's your business overview."
+        />
+        <Button variant="secondary" onClick={() => window.location.reload()}>
+          Refresh
+        </Button>
+      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {/* KPI Cards - Placeholder */}
-        {[
-          { title: 'Total Revenue', value: '$45,231', change: '+12%' },
-          { title: 'Orders', value: '1,234', change: '+8%' },
-          { title: 'Customers', value: '892', change: '+15%' },
-          { title: 'Conversion Rate', value: '3.2%', change: '+2%' },
-        ].map((kpi, index) => (
-          <div
-            key={index}
-            className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm"
-          >
-            <p className="text-sm text-gray-600 mb-1">{kpi.title}</p>
-            <p className="text-3xl font-bold text-gray-900 mb-2">{kpi.value}</p>
-            <p className="text-sm text-green-600">{kpi.change}</p>
+      {hasError ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700">
+          Không thể tải dashboard. Vui lòng thử lại sau.
+        </div>
+      ) : isLoading && !summaryQuery.data && !revenueQuery.data && !topProductsQuery.data ? (
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <Spinner />
+        </div>
+      ) : (
+        <>
+          <div className="mb-8">
+            <KpiGrid summary={summaryQuery.data} isLoading={summaryQuery.isLoading} />
           </div>
-        ))}
-      </div>
 
-      <div className="text-center py-12">
-        <p className="text-gray-600 mb-4">Dashboard content coming soon...</p>
-        <Button variant="primary">Learn More</Button>
-      </div>
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+            <div className="xl:col-span-8 space-y-6 min-w-0">
+              <RevenueChart data={revenueQuery.data} isLoading={revenueQuery.isLoading} />
+            </div>
+
+            <div className="xl:col-span-4 space-y-6 min-w-0">
+              <TopProductsTable data={topProductsQuery.data} isLoading={topProductsQuery.isLoading} />
+            </div>
+          </div>
+        </>
+      )}
+
+      {!hasError && !isLoading && !summaryQuery.data && !revenueQuery.data && !topProductsQuery.data && (
+        <div className="mt-8">
+          <EmptyState
+            title="No dashboard data"
+            description="Hệ thống chưa có dữ liệu để hiển thị."
+          />
+        </div>
+      )}
     </PageContainer>
   );
 };

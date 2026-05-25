@@ -3,12 +3,12 @@ export interface DashboardSummary {
   activeProducts: number;
   totalOrders: number;
   ordersToday: number;
-  revenueToday: string; // decimal as string
+  revenueToday: string | number; // decimal as string or numeric JSON payload
 }
 
 export interface RevenueData {
   date: string; // ISO date
-  revenue: string;
+  revenue: string | number;
 }
 
 export interface TopProduct {
@@ -16,5 +16,5 @@ export interface TopProduct {
   productCode?: string;
   productName?: string;
   quantitySold: number;
-  revenue: string;
+  revenue: string | number;
 }
