@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ShieldPlusIcon,
   X,
+  Truck,
+  Warehouse,
 } from 'lucide-react';
 import { useAppStore } from '../../stores/appStore';
 
@@ -32,7 +34,32 @@ const menuItems = [
   },
   { id: 'orders', label: 'Orders', path: '/orders', icon: ShoppingCart },
   { id: 'promotions', label: 'Promotions', path: '/promotions', icon: Gift },
-  { id: 'stores', label: 'Stores', path: '/stores', icon: Store },
+  {
+    id: 'stores',
+    label: 'Stores',
+    icon: Store,
+    children: [
+      { id: 'store-management', label: 'Store Management', path: '/stores' },
+    ],
+  },
+  {
+    id: 'procurement',
+    label: 'Procurement',
+    icon: Truck,
+    children: [
+      { id: 'supplier-management', label: 'Supplier Management', path: '/procurement/suppliers' },
+      { id: 'purchase-order-management', label: 'Purchase Orders', path: '/procurement/purchase-orders' },
+    ],
+  },
+  {
+    id: 'warehouse',
+    label: 'Warehouse (WMS)',
+    icon: Warehouse,
+    children: [
+      { id: 'goods-receipt-management', label: 'Goods Receipts', path: '/warehouse/goods-receipts' },
+      { id: 'inventory-management', label: 'Inventory Stocks', path: '/warehouse/inventories' },
+    ],
+  },
   { id: 'staff', label: 'Staff Management', path: '/staffs', icon: Users2 },
   { id: 'user-management', label: 'User Management', path: '/users', icon: Users2 },
   { id: 'analytics', label: 'Analytics', path: '/analytics', icon: BarChart3 },
@@ -55,10 +82,14 @@ const Sidebar: React.FC = () => {
   const { sidebarCollapsed, toggleSidebar, setSidebarCollapsed } = useAppStore();
   const location = useLocation();
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => {
+    if (path === '/dashboard') return location.pathname === '/dashboard';
+    return location.pathname === path || location.pathname.startsWith(path + '/');
+  };
 
-  const isSubmenuActive = (children: any[]) => children.some(child => location.pathname === child.path);
+  const isSubmenuActive = (children: any[]) => children.some(child => isActive(child.path));
 
   useEffect(() => {
     const handleResize = () => {
@@ -74,13 +105,41 @@ const Sidebar: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, [setSidebarCollapsed]);
 
-  // Close submenu on route change
+  // Keep submenu open if its child route is active
   useEffect(() => {
-    setOpenSubmenu(null);
-  }, [location.pathname]);
+    if (sidebarCollapsed) {
+      setOpenSubmenu(null);
+      return;
+    }
+    const activeParent = menuItems.find(
+      (item) => item.children && isSubmenuActive(item.children)
+    );
+    if (activeParent) {
+      setOpenSubmenu(activeParent.id);
+    } else {
+      setOpenSubmenu(null);
+    }
+  }, [location.pathname, sidebarCollapsed]);
+
+  // Close floating submenu when clicking outside (only when collapsed)
+  useEffect(() => {
+    if (!sidebarCollapsed || !openSubmenu) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (sidebarRef.current && !sidebarRef.current.contains(event.target as Node)) {
+        setOpenSubmenu(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [openSubmenu, sidebarCollapsed]);
 
   return (
     <aside
+      ref={sidebarRef}
       className={`fixed left-0 top-0 h-screen bg-white border-r border-gray-200 transition-all duration-300 z-40 scrollbar-hide ${sidebarCollapsed ? 'w-20 overflow-y-visible' : 'w-64 overflow-y-auto'
         }`}
     >
@@ -144,6 +203,10 @@ const Sidebar: React.FC = () => {
                         <Link
                           key={child.id}
                           to={child.path}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenSubmenu(null);
+                          }}
                           className={`block px-4 py-3 text-sm transition-colors ${childActive
                             ? 'bg-blue-50 text-blue-600 font-medium'
                             : 'text-gray-600 hover:bg-gray-50'
@@ -184,6 +247,11 @@ const Sidebar: React.FC = () => {
             <div key={item.id}>
               <Link
                 to={item.path}
+                onClick={() => {
+                  if (sidebarCollapsed) {
+                    setOpenSubmenu(null);
+                  }
+                }}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${active
                   ? 'bg-blue-50 text-blue-600'
                   : 'text-gray-700 hover:bg-gray-50'

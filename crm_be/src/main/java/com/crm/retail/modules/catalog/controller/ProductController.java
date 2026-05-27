@@ -4,6 +4,7 @@ import com.crm.retail.common.response.ApiSuccessResponse;
 import com.crm.retail.modules.catalog.dto.request.CreateProductRequest;
 import com.crm.retail.modules.catalog.dto.request.ProductSearchRequest;
 import com.crm.retail.modules.catalog.dto.request.UpdateProductRequest;
+import com.crm.retail.modules.catalog.dto.response.ProductListResponse;
 import com.crm.retail.modules.catalog.dto.response.ProductResponse;
 import com.crm.retail.modules.catalog.service.ProductService;
 import jakarta.validation.Valid;
@@ -12,6 +13,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import com.crm.retail.modules.catalog.dto.request.ProductAttributeValueRequest;
+import com.crm.retail.modules.catalog.dto.request.BatchProductVariantRequest;
+import com.crm.retail.modules.catalog.dto.response.ProductAttributeValueResponse;
+import com.crm.retail.modules.catalog.dto.response.ProductVariantResponse;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/catalog/products")
@@ -29,8 +35,8 @@ public class ProductController {
 
     @GetMapping("/search")
     @PreAuthorize("hasAuthority('PRODUCT:READ')")
-    public ApiSuccessResponse<Page<ProductResponse>> searchProducts(ProductSearchRequest request) {
-        Page<ProductResponse> response = productService.searchProducts(request);
+    public ApiSuccessResponse<Page<ProductListResponse>> searchProducts(ProductSearchRequest request) {
+        Page<ProductListResponse> response = productService.searchProducts(request);
         return ApiSuccessResponse.of(response);
     }
 
@@ -62,5 +68,23 @@ public class ProductController {
     public ApiSuccessResponse<ProductResponse> restoreProduct(@PathVariable String id) {
         ProductResponse response = productService.restoreProduct(id);
         return ApiSuccessResponse.of(response, HttpStatus.OK, "Khôi phục sản phẩm thành công");
+    }
+
+    @PostMapping("/{id}/attribute-values")
+    @PreAuthorize("hasAuthority('PRODUCT:UPDATE')")
+    public ApiSuccessResponse<List<ProductAttributeValueResponse>> declareAttributeValues(
+            @PathVariable String id,
+            @RequestBody List<@Valid ProductAttributeValueRequest> request) {
+        List<ProductAttributeValueResponse> response = productService.declareAttributeValues(id, request);
+        return ApiSuccessResponse.of(response, HttpStatus.CREATED, "Khai báo thuộc tính thành công");
+    }
+
+    @PostMapping("/{id}/variants")
+    @PreAuthorize("hasAuthority('PRODUCT:UPDATE')")
+    public ApiSuccessResponse<List<ProductVariantResponse>> createProductVariantsBatch(
+            @PathVariable String id,
+            @RequestBody List<@Valid BatchProductVariantRequest> request) {
+        List<ProductVariantResponse> response = productService.createProductVariantsBatch(id, request);
+        return ApiSuccessResponse.of(response, HttpStatus.CREATED, "Tạo danh sách biến thể thành công");
     }
 }

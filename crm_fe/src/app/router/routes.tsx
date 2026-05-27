@@ -15,15 +15,24 @@ import FirstTimePasswordResetPage from '../../pages/FirstTimePasswordResetPage';
 import DashboardPage from '../../features/dashboard/pages/DashboardPage';
 import CustomerListPage from '../../features/customers/pages/CustomerListPage';
 import ProductManagementPage from '../../features/catalog/pages/ProductManagementPage';
+import CreateProductPage from '../../features/catalog/pages/CreateProductPage';
+import UpdateProductPage from '../../features/catalog/pages/UpdateProductPage';
 import CategoryManagementPage from '../../features/catalog/pages/CategoryManagementPage';
 import UnitManagementPage from '../../features/catalog/pages/UnitManagementPage';
 import BrandManagementPage from '../../features/catalog/pages/BrandManagementPage';
 import OrderListPage from '../../features/orders/pages/OrderListPage';
 import PromotionListPage from '../../features/promotions/pages/PromotionListPage';
-import StoreListPage from '../../features/stores/pages/StoreListPage';
+import StoreManagementPage from '../../features/stores/pages/StoreManagementPage';
+import StoreStaffPage from '../../features/stores/pages/StoreStaffPage';
+import StoreProductsPage from '../../features/stores/pages/StoreProductsPage';
+import StoreProductVariantPricesPage from '../../features/stores/pages/StoreProductVariantPricesPage';
 import AnalyticsPage from '../../features/analytics/pages/AnalyticsPage';
 import SettingsPage from '../../features/settings/pages/SettingsPage';
 import StaffManagementPage from '../../features/staff/pages/StaffManagementPage';
+import SupplierManagementPage from '../../features/procurement/pages/SupplierManagementPage';
+import PurchaseOrderManagementPage from '../../features/procurement/pages/PurchaseOrderManagementPage';
+import GoodsReceiptManagementPage from '../../features/warehouse/pages/GoodsReceiptManagementPage';
+import InventoryManagementPage from '../../features/warehouse/pages/InventoryManagementPage';
 
 // IAM pages
 import UserManagementPage from '../../features/users/pages/UserManagementPage';
@@ -220,6 +229,30 @@ export const routes = [
     ),
   },
   {
+    path: '/products/create',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <CreateProductPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/products/:id/edit',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <UpdateProductPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: '/categories',
     element: (
       <ProtectedRoute>
@@ -285,7 +318,43 @@ export const routes = [
       <ProtectedRoute>
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
-            <StoreListPage />
+            <StoreManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/stores/:storeId/staff',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <StoreStaffPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/stores/:storeId/products',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <StoreProductsPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/stores/:storeId/products/:variantId/prices',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <StoreProductVariantPricesPage />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>
@@ -322,6 +391,54 @@ export const routes = [
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <StaffManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/procurement/suppliers',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <SupplierManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/procurement/purchase-orders',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <PurchaseOrderManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/warehouse/goods-receipts',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <GoodsReceiptManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/warehouse/inventories',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <InventoryManagementPage />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>

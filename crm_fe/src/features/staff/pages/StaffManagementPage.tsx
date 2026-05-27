@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Modal from '../../../components/common/Modal';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useStaffSearch, useUpdateStaff } from '../../../hooks/useStaff';
 import { useDepartments } from '../../../hooks/useUser';
 import { Staff, UpdateStaffRequest } from '../../../types/staff';
 import Pagination from '../../../components/common/Pagination';
-import ActionMenu, { MenuAction } from '../../../components/common/ActionMenu';
-import { Edit, UserCog, Building2, Eye } from 'lucide-react';
-import toast from 'react-hot-toast';
+import ActionMenu from '../../../components/common/ActionMenu';
+import { Edit, Eye } from 'lucide-react';
+import SearchInput from '../../../components/common/SearchInput';
+import StaffDetailModal from '../components/StaffDetailModal';
+import StaffFormModal from '../components/StaffFormModal';
 
 export default function StaffManagementPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -161,6 +162,12 @@ export default function StaffManagementPage() {
     }
   };
 
+  const handleSearchSubmit = () => {
+    setAppliedSearchTerm(searchInput.trim());
+    setAppliedPhoneTerm(phoneSearch.trim());
+    setPage(1);
+  };
+
   const handleReset = () => {
     setSearchInput('');
     setAppliedSearchTerm('');
@@ -223,19 +230,18 @@ export default function StaffManagementPage() {
         {/* Row 1: Primary Search & Actions */}
         <div className="flex flex-col md:flex-row gap-4 items-center">
           <div className="flex-1 w-full group relative">
-            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface/30 group-focus-within:text-primary-brand transition-colors duration-300 text-[20px]">search</span>
-            <input
+            <SearchInput
               className="w-full pl-12 pr-4 py-3.5 bg-surface-container-low/40 border border-transparent rounded-2xl focus:outline-none focus:bg-white focus:border-primary-brand/30 focus:ring-4 focus:ring-primary-brand/5 transition-all duration-300 text-sm font-medium placeholder:text-on-surface/30"
               placeholder="Tìm kiếm nhân viên theo mã hoặc họ tên..."
-              type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
             />
           </div>
           <button
             onClick={handleReset}
-            className="w-full md:w-auto px-6 py-3.5 flex items-center justify-center gap-2 rounded-2xl bg-surface-container-low text-on-surface/60 hover:bg-primary-brand/10 hover:text-primary-brand transition-all duration-300 group shadow-sm active:scale-95 font-bold text-sm"
-            title="Đặt lại bộ lọc"
+            className="w-full md:w-auto px-6 py-3.5 flex items-center justify-center gap-2 rounded-2xl bg-surface-container-low text-on-surface/60 hover:bg-primary-brand/10 hover:text-primary-brand transition-all duration-300 group shadow-sm active:scale-95 font-bold text-sm cursor-pointer"
+            title="Làm mới bộ lọc"
           >
             <span className="material-symbols-outlined text-[20px] transition-transform duration-500 group-hover:rotate-180">restart_alt</span>
             <span>Làm mới bộ lọc</span>
@@ -305,7 +311,6 @@ export default function StaffManagementPage() {
       </div>
 
       <div className="bg-white rounded-3xl border border-outline-variant/20 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden flex flex-col">
-
         {isFetching && (
           <div className="px-6 py-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-slate-400 border-b border-slate-100 bg-slate-50/50">
             <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-primary-brand"></div>
@@ -405,274 +410,25 @@ export default function StaffManagementPage() {
         )}
       </div>
 
-      {/* View Details Modal */}
-      <Modal
+      <StaffDetailModal
         isOpen={isViewModalOpen}
         onClose={() => setIsViewModalOpen(false)}
-        title="Thông tin chi tiết nhân viên"
-        size="5xl"
-        footer={
-          <div className="flex justify-end w-full">
-            <button
-              onClick={() => setIsViewModalOpen(false)}
-              className="px-6 py-2.5 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all"
-            >
-              Đóng
-            </button>
-          </div>
-        }
-      >
-        <div className="p-8">
-          <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
-            <div className="p-8 bg-slate-50/50">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Basic Details */}
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                    <UserCog className="w-5 h-5 text-primary-brand" />
-                    <h3 className="text-lg font-bold text-slate-800 font-headline">Thông tin chung</h3>
-                  </div>
+        selectedStaff={selectedStaff}
+        getStatusBadgeColor={getStatusBadgeColor}
+        getStatusLabel={getStatusLabel}
+      />
 
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Họ và tên</label>
-                      <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                        {selectedStaff?.fullName || '—'}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Số điện thoại</label>
-                        <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                          {selectedStaff?.phone || '—'}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Ngày sinh</label>
-                        <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                          {selectedStaff?.dob ? new Date(selectedStaff.dob).toLocaleDateString('vi-VN') : '—'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Địa chỉ</label>
-                      <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                        {selectedStaff?.address || '—'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Department & Status */}
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                    <Building2 className="w-5 h-5 text-primary-brand" />
-                    <h3 className="text-lg font-bold text-slate-800 font-headline">Công tác</h3>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Phòng ban</label>
-                      <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                        {selectedStaff?.departmentName || '—'}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Chức vụ</label>
-                        <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                          {selectedStaff?.position || '—'}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Trạng thái</label>
-                        <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm flex items-center">
-                          {selectedStaff ? (
-                            <span className={`whitespace-nowrap inline-flex px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${getStatusBadgeColor(selectedStaff.status)}`}>
-                              {getStatusLabel(selectedStaff.status)}
-                            </span>
-                          ) : '—'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Ngày vào làm</label>
-                      <div className="w-full bg-white border border-slate-200 rounded-xl px-5 py-3.5 text-sm font-medium text-slate-700">
-                        {selectedStaff?.joiningDate ? new Date(selectedStaff.joiningDate).toLocaleDateString('vi-VN') : '—'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Edit Staff Modal */}
-      <Modal
+      <StaffFormModal
         isOpen={isFormOpen}
         onClose={handleCloseForm}
-        title="Chỉnh sửa thông tin nhân viên"
-        size="5xl"
-        footer={
-          <div className="flex items-center justify-end gap-3 w-full">
-            <button
-              className="px-6 py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-error-brand hover:bg-error-brand/5 transition-all"
-              onClick={handleCloseForm}
-              type="button"
-            >
-              Hủy
-            </button>
-            <button
-              className="px-8 py-2.5 text-sm font-black text-white rounded-xl bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-              disabled={updateStaffMutation.isPending}
-              onClick={handleUpdateStaff}
-              type="button"
-            >
-              {updateStaffMutation.isPending ? 'Đang cập nhật...' : 'Cập nhật thông tin'}
-            </button>
-          </div>
-        }
-      >
-        <div className="space-y-6">
-          {formErrors.general && (
-            <div className="rounded-xl border border-error-brand/20 bg-error-brand/5 px-4 py-3 text-sm text-error-brand flex items-center gap-2">
-              <span className="material-symbols-outlined text-[20px]">error</span>
-              <span>{formErrors.general}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Basic Details */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <UserCog className="w-5 h-5 text-primary-brand" />
-                <h3 className="text-lg font-bold text-slate-800 font-headline">Thông tin chung</h3>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Họ và tên *</label>
-                  <input
-                    className={`w-full bg-slate-50 border ${formErrors.fullName ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none`}
-                    type="text"
-                    placeholder="Nhập họ và tên..."
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  />
-                  {formErrors.fullName && <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1"><span className="material-symbols-outlined text-xs">error</span>{formErrors.fullName}</p>}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Số điện thoại</label>
-                    <input
-                      className={`w-full bg-slate-50 border ${formErrors.phone ? 'border-error-brand/50' : 'border-transparent'} rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none`}
-                      type="text"
-                      placeholder="Số điện thoại..."
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    />
-                    {formErrors.phone && <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1"><span className="material-symbols-outlined text-xs">error</span>{formErrors.phone}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Ngày sinh</label>
-                    <input
-                      className="w-full bg-slate-50 border border-transparent rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none text-slate-700"
-                      type="date"
-                      value={formData.dob}
-                      onChange={(e) => setFormData({ ...formData, dob: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Địa chỉ</label>
-                  <input
-                    className="w-full bg-slate-50 border border-transparent rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none"
-                    type="text"
-                    placeholder="Nhập địa chỉ..."
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Department & Status */}
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <Building2 className="w-5 h-5 text-primary-brand" />
-                <h3 className="text-lg font-bold text-slate-800 font-headline">Công tác</h3>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Phòng ban *</label>
-                  <div className="relative">
-                    <select
-                      className={`w-full bg-slate-50 border ${formErrors.departmentId ? 'border-error-brand/50' : 'border-transparent'} rounded-xl pl-5 pr-10 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none appearance-none font-bold text-slate-700`}
-                      value={formData.departmentId}
-                      onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                    >
-                      <option value="">-- Chọn phòng ban --</option>
-                      {departmentsData?.map(dep => (
-                        <option key={dep.id} value={dep.id}>{dep.name}</option>
-                      ))}
-                    </select>
-                    <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">expand_more</span>
-                  </div>
-                  {formErrors.departmentId && <p className="text-xs text-error-brand mt-1.5 ml-1 flex items-center gap-1"><span className="material-symbols-outlined text-xs">error</span>{formErrors.departmentId}</p>}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Chức vụ</label>
-                    <input
-                      className="w-full bg-slate-50 border border-transparent rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none"
-                      type="text"
-                      placeholder="Vị trí làm việc..."
-                      value={formData.position}
-                      onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Trạng thái</label>
-                    <div className="relative">
-                      <select
-                        className="w-full bg-slate-50 border border-transparent rounded-xl pl-5 pr-10 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none appearance-none font-bold text-slate-700"
-                        value={formData.status}
-                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                      >
-                        <option value="ACTIVE">Đang làm việc</option>
-                        <option value="INACTIVE">Không hoạt động</option>
-                        <option value="TERMINATED">Đã nghỉ việc</option>
-                        <option value="SUSPENDED">Đình chỉ</option>
-                      </select>
-                      <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">expand_more</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 ml-1">Ngày vào làm</label>
-                  <input
-                    className="w-full bg-slate-50 border border-transparent rounded-xl px-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-brand/20 focus:border-primary-brand focus:bg-white transition-all outline-none text-slate-700"
-                    type="date"
-                    value={formData.joiningDate}
-                    onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Modal>
+        selectedStaff={selectedStaff}
+        formData={formData}
+        setFormData={setFormData}
+        formErrors={formErrors}
+        departmentsData={departmentsData}
+        isPending={updateStaffMutation.isPending}
+        onSubmit={handleUpdateStaff}
+      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import java.util.List;
 public interface CategoryRepository extends JpaRepository<Category, String>, JpaSpecificationExecutor<Category> {
     @EntityGraph(attributePaths = {"parent"})
     java.util.Optional<Category> findById(String id);
+    java.util.Optional<Category> findByCode(String code);
     boolean existsByCode(String code);
     boolean existsByParentIdAndDeletedAtIsNull(String parentId);
     @EntityGraph(attributePaths = {"parent"})

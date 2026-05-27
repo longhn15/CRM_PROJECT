@@ -8,6 +8,7 @@ import {
 } from '../../../hooks/useIAM';
 import { Edit2, Trash2 } from 'lucide-react';
 import Modal from '../../../components/common/Modal';
+import ConfirmModal from '../../../components/common/ConfirmModal';
 import Pagination from '../../../components/common/Pagination';
 import axiosInstance from '../../../services/axiosInstance';
 
@@ -57,6 +58,9 @@ export default function PermissionManagementPage() {
     actionId: '',
     scope: 'ALL',
   });
+
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [permissionToDelete, setPermissionToDelete] = useState<string | null>(null);
 
   // =========================
   // Queries & Mutations
@@ -262,17 +266,22 @@ export default function PermissionManagementPage() {
   // Delete
   // =========================
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Bạn chắc chắn muốn xóa quyền này?')) {
-      return;
-    }
+  const handleDelete = (id: string) => {
+    setPermissionToDelete(id);
+    setIsDeleteConfirmOpen(true);
+  };
 
+  const handleConfirmDelete = async () => {
+    if (!permissionToDelete) return;
     try {
-      await deleteMutation.mutateAsync(id);
+      await deleteMutation.mutateAsync(permissionToDelete);
       setCurrentPage(1);
       refetch();
     } catch (error) {
       console.error('Error deleting permission:', error);
+    } finally {
+      setIsDeleteConfirmOpen(false);
+      setPermissionToDelete(null);
     }
   };
 
@@ -706,7 +715,20 @@ export default function PermissionManagementPage() {
           </div>
         </form>
       </Modal>
-      </div>
+
+      <ConfirmModal
+        isOpen={isDeleteConfirmOpen}
+        onClose={() => {
+          setIsDeleteConfirmOpen(false);
+          setPermissionToDelete(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        title="Xác nhận xóa quyền?"
+        description="Bạn có chắc chắn muốn xóa quyền hạn này khỏi hệ thống? Hành động này không thể hoàn tác."
+        variant="danger"
+        isLoading={deleteMutation.isPending}
+      />
+    </div>
     </div>
   );
 }

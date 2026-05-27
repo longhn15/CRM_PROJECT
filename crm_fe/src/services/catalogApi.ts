@@ -1,4 +1,4 @@
-import { CreateCategoryRequest, UpdateCategoryRequest, CountsResponse, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest, CreateProductRequest } from '../types/catalog';
+import { CreateCategoryRequest, UpdateCategoryRequest, CountsResponse, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest, CreateProductRequest, ProductAttributeValueRequest, BatchProductVariantRequest } from '../types/catalog';
 import axiosInstance from './axiosInstance';
 
 const CATEGORY_API_URL = '/catalog/categories';
@@ -131,4 +131,38 @@ export const productApi = {
 
   restoreProduct: (id: string) =>
     axiosInstance.post<any>(`/catalog/products/${id}/restore`).then(res => res.data.data),
+
+  createAttributeValues: (productId: string, data: ProductAttributeValueRequest[]) =>
+    axiosInstance.post<any>(`/catalog/products/${productId}/attribute-values`, data).then(res => res.data.data),
+
+  createBatchVariants: (productId: string, data: BatchProductVariantRequest[]) =>
+    axiosInstance.post<any>(`/catalog/products/${productId}/variants`, data).then(res => res.data.data),
+
+  getAttributeTypes: () =>
+    axiosInstance.get<any>('/catalog/attribute-types').then(res => res.data.data),
+};
+
+export const productVariantApi = {
+  createVariant: (productId: string, data: { sku: string; name?: string; barcode?: string; status?: string; mediaIds?: string[] }) =>
+    axiosInstance.post<any>(`/catalog/variants?productId=${productId}`, data).then(res => res.data.data),
+    
+  updateVariant: (variantId: string, data: { sku?: string; name?: string; barcode?: string; status?: string; mediaIds?: string[]; attributeValueIds?: string[] }) =>
+    axiosInstance.put<any>(`/catalog/variants/${variantId}`, data).then(res => res.data.data),
+    
+  deleteVariant: (variantId: string) =>
+    axiosInstance.delete<any>(`/catalog/variants/${variantId}`).then(res => res.data.data),
+    
+  restoreVariant: (variantId: string) =>
+    axiosInstance.post<any>(`/catalog/variants/${variantId}/restore`).then(res => res.data.data),
+
+  searchVariants: (params: {
+    keyword?: string;
+    status?: string;
+    page?: number;
+    size?: number;
+    includeDeleted?: boolean;
+  }) =>
+    axiosInstance
+      .get<any>('/catalog/variants/search', { params })
+      .then(res => res.data.data),
 };

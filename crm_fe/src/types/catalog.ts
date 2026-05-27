@@ -111,6 +111,21 @@ export interface BrandListResponse {
 }
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'DISCONTINUED' | 'DELETED';
 
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  name?: string;
+  barcode?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  isDefault: boolean;
+  media?: Array<{ id: string; url: string; resourceType: string }>;
+  createdAt: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  attributeValues?: ProductAttributeValue[];
+}
+
 export interface Product {
   id: string;
   code: string;
@@ -125,6 +140,8 @@ export interface Product {
   unitId?: string;
   unit?: { id: string; name: string };
   media?: Array<{ id: string; url: string; resourceType: string }>;
+  attributeValues?: ProductAttributeValue[];
+  variants?: ProductVariant[];
   createdAt: string;
   createdBy?: string;
   updatedAt?: string;
@@ -152,5 +169,26 @@ export interface ProductListResponse {
   totalElements: number;
   totalPages: number;
   last: boolean;
+}
+
+export interface ProductAttributeValue {
+  id: string;
+  attributeTypeId: string;
+  attributeTypeName: string;
+  value: string;
+}
+
+export interface ProductAttributeValueRequest {
+  attributeTypeId: string;
+  value: string;
+}
+
+export interface BatchProductVariantRequest {
+  sku: string;
+  name?: string;
+  barcode?: string;
+  isDefault: boolean;
+  attributeValueIds: string[];
+  mediaIds?: string[];
 }
 

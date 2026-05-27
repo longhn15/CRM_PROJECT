@@ -27,7 +27,5 @@ public class CreateProductRequest {
 
     private String unitId;
 
-    private String barcode;
-
     private List<String> mediaIds;
 }

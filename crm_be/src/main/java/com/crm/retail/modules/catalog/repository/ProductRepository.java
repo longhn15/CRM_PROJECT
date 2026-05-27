@@ -19,8 +19,6 @@ public interface ProductRepository extends JpaRepository<Product, String>, JpaSp
 
     boolean existsByCode(String code);
 
-    boolean existsByBarcode(String barcode);
-
     Optional<Product> findByCode(String code);
 
     boolean existsByCategoryIdAndDeletedAtIsNull(String categoryId);

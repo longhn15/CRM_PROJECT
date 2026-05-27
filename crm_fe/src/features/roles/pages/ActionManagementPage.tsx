@@ -5,6 +5,7 @@ import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useActionsList, useCreateAction, useUpdateAction, useDeleteAction, useRestoreAction, useActionCounts } from '../../../hooks/useIAM';
 import { Search, Plus, Edit2, Trash2, RotateCcw } from 'lucide-react';
 import Modal from '../../../components/common/Modal';
+import ConfirmModal from '../../../components/common/ConfirmModal';
 import { Pagination } from '../../../components/common';
 import { z } from 'zod';
 
@@ -32,6 +33,20 @@ export default function ActionManagementPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof ActionFormData, string>>>({});
   const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
   const [showDeleted, setShowDeleted] = useState(searchParams.get('deleted') === 'true');
+  
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    description: string;
+    variant: 'danger' | 'warning' | 'info' | 'success';
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    description: '',
+    variant: 'info',
+    onConfirm: () => {},
+  });
 
   // Sync state to URL
   useEffect(() => {
@@ -164,28 +179,44 @@ export default function ActionManagementPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa action này?')) {
-      try {
-        await deleteMutation.mutateAsync(id);
-        toast.success('Xóa action thành công');
-      } catch (error: any) {
-        console.error('Error deleting action:', error);
-        toast.error(error.response?.data?.message || 'Xóa action thất bại');
+  const handleDelete = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Xác nhận xóa action?',
+      description: 'Bạn có chắc chắn muốn xóa action này? Hành động này sẽ chuyển action vào thùng rác.',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteMutation.mutateAsync(id);
+          toast.success('Xóa action thành công');
+        } catch (error: any) {
+          console.error('Error deleting action:', error);
+          toast.error(error.response?.data?.message || 'Xóa action thất bại');
+        } finally {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
-  const handleRestore = async (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn khôi phục action này?')) {
-      try {
-        await restoreMutation.mutateAsync(id);
-        toast.success('Khôi phục action thành công');
-      } catch (error: any) {
-        console.error('Error restoring action:', error);
-        toast.error(error.response?.data?.message || 'Khôi phục action thất bại');
+  const handleRestore = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Xác nhận khôi phục?',
+      description: 'Bạn có chắc chắn muốn khôi phục action này?',
+      variant: 'success',
+      onConfirm: async () => {
+        try {
+          await restoreMutation.mutateAsync(id);
+          toast.success('Khôi phục action thành công');
+        } catch (error: any) {
+          console.error('Error restoring action:', error);
+          toast.error(error.response?.data?.message || 'Khôi phục action thất bại');
+        } finally {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const handleReset = () => {
@@ -464,6 +495,16 @@ export default function ActionManagementPage() {
           </div>
         </form>
       </Modal>
+      
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModal.onConfirm}
+        title={confirmModal.title}
+        description={confirmModal.description}
+        variant={confirmModal.variant}
+        isLoading={deleteMutation.isPending || restoreMutation.isPending}
+      />
     </div>
   );
 }

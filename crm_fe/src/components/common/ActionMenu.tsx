@@ -18,17 +18,32 @@ interface ActionMenuProps {
 
 const ActionMenu: React.FC<ActionMenuProps> = ({ actions, data }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, right: 0 });
+  const [placement, setPlacement] = useState<'top' | 'bottom'>('bottom');
+  const [coords, setCoords] = useState({ top: 0, right: 0, bottom: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const updateCoords = () => {
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
-      setCoords({
-        top: rect.bottom + 8,
-        right: window.innerWidth - rect.right,
-      });
+      const estimatedHeight = actions.length * 46 + 20; // safe estimation of menu height
+      const spaceBelow = window.innerHeight - rect.bottom;
+      
+      if (spaceBelow < estimatedHeight && rect.top > estimatedHeight) {
+        setPlacement('top');
+        setCoords({
+          top: 0,
+          right: window.innerWidth - rect.right,
+          bottom: window.innerHeight - rect.top + 8,
+        });
+      } else {
+        setPlacement('bottom');
+        setCoords({
+          top: rect.bottom + 8,
+          right: window.innerWidth - rect.right,
+          bottom: 0,
+        });
+      }
     }
   };
 
@@ -103,18 +118,25 @@ const ActionMenu: React.FC<ActionMenuProps> = ({ actions, data }) => {
           <AnimatePresence mode="wait">
             <motion.div
               ref={menuRef}
-              initial={{ opacity: 0, scale: 0.9, y: -10, filter: 'blur(10px)' }}
+              initial={{ opacity: 0, scale: 0.9, y: placement === 'top' ? 10 : -10, filter: 'blur(10px)' }}
               animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, scale: 0.9, y: -10, filter: 'blur(10px)' }}
+              exit={{ opacity: 0, scale: 0.9, y: placement === 'top' ? 10 : -10, filter: 'blur(10px)' }}
               transition={{ 
                 duration: 0.2, 
                 ease: [0.23, 1, 0.32, 1] 
               }}
               className="absolute bg-white/95 backdrop-blur-2xl rounded-2xl shadow-[0px_25px_60px_rgba(0,0,0,0.25)] border border-white p-2 min-w-[220px] pointer-events-auto"
-              style={{
-                top: coords.top,
-                right: coords.right,
-              }}
+              style={
+                placement === 'top'
+                  ? {
+                      bottom: coords.bottom,
+                      right: coords.right,
+                    }
+                  : {
+                      top: coords.top,
+                      right: coords.right,
+                    }
+              }
             >
               <div className="flex flex-col gap-1">
                 {actions.map((action, index) => (

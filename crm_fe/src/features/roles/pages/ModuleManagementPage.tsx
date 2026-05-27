@@ -5,6 +5,7 @@ import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useModulesList, useCreateModule, useUpdateModule, useDeleteModule, useRestoreModule, useModuleCounts } from '../../../hooks/useIAM';
 import { Search, Plus, Edit2, Trash2, RotateCcw } from 'lucide-react';
 import Modal from '../../../components/common/Modal';
+import ConfirmModal from '../../../components/common/ConfirmModal';
 import { Pagination } from '../../../components/common';
 import { z } from 'zod';
 
@@ -34,6 +35,20 @@ export default function ModuleManagementPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof ModuleFormData, string>>>({});
   const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
   const [showDeleted, setShowDeleted] = useState(searchParams.get('deleted') === 'true');
+  
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    description: string;
+    variant: 'danger' | 'warning' | 'info' | 'success';
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    description: '',
+    variant: 'info',
+    onConfirm: () => {},
+  });
 
   // Sync state to URL
   useEffect(() => {
@@ -169,28 +184,44 @@ export default function ModuleManagementPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa module này?')) {
-      try {
-        await deleteMutation.mutateAsync(id);
-        toast.success('Xóa module thành công');
-      } catch (error: any) {
-        console.error('Error deleting module:', error);
-        toast.error(error.response?.data?.message || 'Xóa module thất bại');
+  const handleDelete = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Xác nhận xóa module?',
+      description: 'Bạn có chắc chắn muốn xóa module này? Hành động này sẽ chuyển module vào thùng rác.',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteMutation.mutateAsync(id);
+          toast.success('Xóa module thành công');
+        } catch (error: any) {
+          console.error('Error deleting module:', error);
+          toast.error(error.response?.data?.message || 'Xóa module thất bại');
+        } finally {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
-  const handleRestore = async (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn khôi phục module này?')) {
-      try {
-        await restoreMutation.mutateAsync(id);
-        toast.success('Khôi phục module thành công');
-      } catch (error: any) {
-        console.error('Error restoring module:', error);
-        toast.error(error.response?.data?.message || 'Khôi phục module thất bại');
+  const handleRestore = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Xác nhận khôi phục?',
+      description: 'Bạn có chắc chắn muốn khôi phục module này?',
+      variant: 'success',
+      onConfirm: async () => {
+        try {
+          await restoreMutation.mutateAsync(id);
+          toast.success('Khôi phục module thành công');
+        } catch (error: any) {
+          console.error('Error restoring module:', error);
+          toast.error(error.response?.data?.message || 'Khôi phục module thất bại');
+        } finally {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const handleReset = () => {
@@ -486,6 +517,16 @@ export default function ModuleManagementPage() {
           </div>
         </form>
       </Modal>
+      
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModal.onConfirm}
+        title={confirmModal.title}
+        description={confirmModal.description}
+        variant={confirmModal.variant}
+        isLoading={deleteMutation.isPending || restoreMutation.isPending}
+      />
     </div>
   );
 }

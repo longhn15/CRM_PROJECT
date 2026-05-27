@@ -50,6 +50,7 @@ export const queryKeys = {
   stores: () => [...queryKeys.all, 'stores'],
   storesList: (params?: any) => [...queryKeys.stores(), 'list', params],
   storeDetail: (id: string) => [...queryKeys.stores(), 'detail', id],
+  storeVariantPrices: (storeId: string, variantId: string) => [...queryKeys.stores(), 'variant-prices', storeId, variantId],
   
   // Analytics
   analytics: () => [...queryKeys.all, 'analytics'],
@@ -101,6 +102,24 @@ export const queryKeys = {
   auditLogs: (params?: any) => [...queryKeys.audit(), 'logs', params],
   auditLogsByUser: (userId: string, params?: any) => [...queryKeys.audit(), 'logs', 'user', userId, params],
   auditLogsByEntityType: (entityType: string, params?: any) => [...queryKeys.audit(), 'logs', 'entity', entityType, params],
+
+  // Store Assignments
+  storeAssignments: () => [...queryKeys.all, 'storeAssignments'],
+  storeAssignmentsByStore: (storeId: string) => [...queryKeys.storeAssignments(), 'store', storeId],
+  storeAssignmentsList: (params?: any) => [...queryKeys.storeAssignments(), 'list', params],
+
+  // Store Variants
+  storeVariants: () => [...queryKeys.all, 'storeVariants'],
+  storeVariantsList: (params?: any) => [...queryKeys.storeVariants(), 'list', params],
+
+  // Procurement
+  procurement: () => [...queryKeys.all, 'procurement'],
+  suppliers: () => [...queryKeys.procurement(), 'suppliers'],
+  suppliersList: (params?: any) => [...queryKeys.suppliers(), 'list', params],
+  supplierDetail: (id: string) => [...queryKeys.suppliers(), 'detail', id],
+  purchaseOrders: () => [...queryKeys.procurement(), 'purchaseOrders'],
+  purchaseOrdersList: (params?: any) => [...queryKeys.purchaseOrders(), 'list', params],
+  purchaseOrderDetail: (id: string) => [...queryKeys.purchaseOrders(), 'detail', id],
 };
 
 

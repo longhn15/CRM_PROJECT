@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../../../components/common/Modal';
+import ConfirmModal from '../../../components/common/ConfirmModal';
 import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useUserSearch, useUserStatistics, useDepartments, useCreateUser, useUpdateUser, useDeleteUser, useRestoreUser, useResendSetupEmail } from '../../../hooks/useUser';
 import { useRolesList } from '../../../hooks/useIAM';
@@ -443,7 +444,7 @@ export default function UserManagementPage() {
             <div className="flex flex-col md:flex-row gap-4 items-center">
               <div className="flex-1 w-full group relative">
                 <SearchInput
-                  placeholder="Tìm kiếm nhân viên theo tên, email, số điện thoại..."
+                  placeholder="Tìm kiếm nhân viên theo mã hoặc họ tên..."
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
@@ -1052,67 +1053,29 @@ export default function UserManagementPage() {
         </div>
       </Modal>
 
-      {/* Delete Modal */}
-      <Modal
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         title="Xóa người dùng"
-        footer={
-          <div className="flex items-center justify-end gap-3">
-            <button
-              className="px-4 py-2 text-sm font-bold rounded-lg text-on-surface/60 hover:bg-surface-container-low transition-colors"
-              onClick={() => setShowDeleteModal(false)}
-              type="button"
-            >
-              Hủy
-            </button>
-            <button
-              className="px-6 py-2 text-sm font-bold text-white rounded-lg bg-error-brand shadow-lg shadow-error-brand/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-              disabled={deleteUserMutation.isPending}
-              onClick={handleDeleteUser}
-              type="button"
-            >
-              {deleteUserMutation.isPending ? 'Đang xóa...' : 'Xóa người dùng'}
-            </button>
-          </div>
-        }
-      >
-        <p className="text-sm text-on-surface/70 py-2">
-          Bạn có chắc muốn xóa người dùng <span className="font-bold text-on-surface">{selectedUser?.fullName}</span>?
-          Tài khoản này sẽ được chuyển vào thùng rác.
-        </p>
-      </Modal>
+        description={`Bạn có chắc muốn xóa người dùng ${selectedUser?.fullName || ''}? Tài khoản này sẽ được chuyển vào thùng rác.`}
+        onConfirm={handleDeleteUser}
+        isLoading={deleteUserMutation.isPending}
+        confirmLabel="Xóa người dùng"
+        variant="danger"
+      />
 
-      {/* Restore Modal */}
-      <Modal
+      {/* Restore Confirmation Modal */}
+      <ConfirmModal
         isOpen={showRestoreModal}
         onClose={() => setShowRestoreModal(false)}
         title="Khôi phục người dùng"
-        footer={
-          <div className="flex items-center justify-end gap-3">
-            <button
-              className="px-4 py-2 text-sm font-bold rounded-lg text-on-surface/60 hover:bg-surface-container-low transition-colors"
-              onClick={() => setShowRestoreModal(false)}
-              type="button"
-            >
-              Hủy
-            </button>
-            <button
-              className="px-6 py-2 text-sm font-bold text-white rounded-lg bg-primary-brand shadow-lg shadow-primary-brand/20 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-              disabled={restoreUserMutation.isPending}
-              onClick={handleRestoreUser}
-              type="button"
-            >
-              {restoreUserMutation.isPending ? 'Đang khôi phục...' : 'Khôi phục tài khoản'}
-            </button>
-          </div>
-        }
-      >
-        <p className="text-sm text-on-surface/70 py-2">
-          Bạn có chắc chắn muốn khôi phục người dùng <span className="font-bold text-on-surface">{selectedUser?.fullName}</span>?
-          Tài khoản này sẽ có thể hoạt động lại bình thường.
-        </p>
-      </Modal>
+        description={`Bạn có chắc chắn muốn khôi phục người dùng ${selectedUser?.fullName || ''}? Tài khoản này sẽ có thể hoạt động lại bình thường.`}
+        onConfirm={handleRestoreUser}
+        isLoading={restoreUserMutation.isPending}
+        confirmLabel="Khôi phục tài khoản"
+        variant="success"
+      />
     </>
   );
 }

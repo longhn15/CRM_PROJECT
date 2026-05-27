@@ -852,57 +852,78 @@ CREATE TABLE `suppliers` (
 
 CREATE TABLE `purchase_orders` (
     `id` CHAR(36) PRIMARY KEY,
-    `code` VARCHAR(50) NOT NULL UNIQUE,
-    `store_id` CHAR(36) NOT NULL,
-    `supplier_id` CHAR(36) NOT NULL,
-    `status` ENUM('DRAFT', 'ORDERED', 'RECEIVED', 'CANCELLED') NOT NULL DEFAULT 'DRAFT',
+    `code` VARCHAR(50) NOT NULL UNIQUE,       -- Mã đơn (PO-20260526-0001)
+    `supplier_id` CHAR(36) NOT NULL,          -- Liên kết NCC
+    `store_id` CHAR(36) NOT NULL,             -- Kho/Cửa hàng nhận hàng
+    
+    -- Trạng thái & Quy trình
+    `status` ENUM('DRAFT', 'ORDERED', 'PARTIALLY_RECEIVED', 'COMPLETED', 'CANCELLED', 'RETURNED') DEFAULT 'DRAFT',
+    `order_date` DATE NOT NULL,               -- Ngày ký đơn
+    `expected_delivery_date` DATE,            -- Ngày dự kiến hàng về
+    `received_at` DATETIME,                   -- Ngày hoàn tất nhập kho
+    
+    -- Tài chính
     `subtotal_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`subtotal_amount` >= 0),
     `discount_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`discount_amount` >= 0),
     `tax_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`tax_amount` >= 0),
+    `shipping_fee` DECIMAL(15,2) DEFAULT 0 CHECK (`shipping_fee` >= 0),
     `final_amount` DECIMAL(15,2) NOT NULL CHECK (`final_amount` >= 0),
-    `order_date` DATE NOT NULL,
-    `expected_delivery_date` DATE,
-    `received_at` DATETIME,
+    
+    -- Thông tin bổ sung
+    `payment_term_days` INT DEFAULT 0 CHECK (`payment_term_days` >= 0),
     `note` TEXT,
+    
+    -- Quản trị hệ thống
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `created_by` CHAR(36),
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     `updated_by` CHAR(36),
     
-    CHECK (`expected_delivery_date` >= `order_date`),
+    CONSTRAINT `fk_po_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers`(`id`) ON DELETE RESTRICT,
+    CONSTRAINT `fk_po_store` FOREIGN KEY (`store_id`) REFERENCES `stores`(`id`) ON DELETE RESTRICT,
+    CONSTRAINT `fk_po_created_by` FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_po_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON DELETE SET NULL,
     
-    FOREIGN KEY (`store_id`) REFERENCES `stores`(`id`) ON DELETE RESTRICT,
-    FOREIGN KEY (`supplier_id`) REFERENCES `suppliers`(`id`) ON DELETE RESTRICT,
-    FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON DELETE SET NULL,
-    FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON DELETE SET NULL,
+    CONSTRAINT `chk_po_delivery_date` CHECK (`expected_delivery_date` IS NULL OR `expected_delivery_date` >= `order_date`),
     
-    INDEX `idx_po_store_time` (`store_id`, `order_date` DESC),
-    INDEX `idx_po_supplier_time` (`supplier_id`, `order_date` DESC),
+    INDEX `idx_po_supplier_date` (`supplier_id`, `order_date` DESC),
+    INDEX `idx_po_store_date` (`store_id`, `order_date` DESC),
     INDEX `idx_po_status_date` (`status`, `order_date` DESC)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `purchase_order_items` (
     `id` CHAR(36) PRIMARY KEY,
     `purchase_order_id` CHAR(36) NOT NULL,
-    `product_id` CHAR(36) NOT NULL,
-    `requested_qty` INT NOT NULL CHECK (`requested_qty` > 0),
-    `received_qty` INT DEFAULT 0 CHECK (`received_qty` >= 0),
-    `unit_cost` DECIMAL(15,2) NOT NULL CHECK (`unit_cost` >= 0),
-    `discount_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`discount_amount` >= 0),
-    `tax_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`tax_amount` >= 0),
-    `line_total` DECIMAL(15,2) NOT NULL CHECK (`line_total` >= 0),
-    `product_name_snapshot` VARCHAR(255),
-    `product_code_snapshot` VARCHAR(50),
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `created_by` CHAR(36),
-    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    `updated_by` CHAR(36),
+    `variant_id` CHAR(36) NOT NULL,
     
-    FOREIGN KEY (`purchase_order_id`) REFERENCES `purchase_orders`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE RESTRICT,
-
-    INDEX `idx_poi_product_lookup` (`product_id`)
-);
+    -- Snapshot: Luôn lưu lại thông tin tại thời điểm mua (bắt buộc)
+    `variant_name_snapshot` VARCHAR(255) NOT NULL,
+    `sku_snapshot` VARCHAR(100) NOT NULL,
+    
+    -- Số lượng
+    `ordered_qty` INT NOT NULL CHECK (`ordered_qty` > 0),
+    `received_qty` INT DEFAULT 0 CHECK (`received_qty` >= 0),
+    
+    -- Đơn giá & Chiết khấu
+    `unit_cost` DECIMAL(15,2) NOT NULL CHECK (`unit_cost` >= 0),
+    `discount_rate` DECIMAL(5,2) DEFAULT 0 CHECK (`discount_rate` BETWEEN 0 AND 100),
+    `discount_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`discount_amount` >= 0),
+    
+    -- Thuế
+    `tax_rate` DECIMAL(5,2) DEFAULT 0 CHECK (`tax_rate` BETWEEN 0 AND 100),
+    `tax_amount` DECIMAL(15,2) DEFAULT 0 CHECK (`tax_amount` >= 0),
+    
+    -- Thành tiền
+    `line_total` DECIMAL(15,2) NOT NULL CHECK (`line_total` >= 0),
+    
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    
+    CONSTRAINT `fk_poi_purchase_order` FOREIGN KEY (`purchase_order_id`) REFERENCES `purchase_orders`(`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_poi_variant` FOREIGN KEY (`variant_id`) REFERENCES `product_variants`(`id`) ON DELETE RESTRICT,
+    
+    INDEX `idx_poi_variant` (`variant_id`),
+    INDEX `idx_poi_order` (`purchase_order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==========================================
 -- COST

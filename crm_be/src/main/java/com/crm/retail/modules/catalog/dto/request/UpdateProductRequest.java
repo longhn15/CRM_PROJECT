@@ -24,7 +24,5 @@ public class UpdateProductRequest {
 
     private String unitId;
 
-    private String barcode;
-
     private List<String> mediaIds;
 }

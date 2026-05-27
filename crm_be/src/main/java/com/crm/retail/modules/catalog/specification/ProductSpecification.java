@@ -44,8 +44,17 @@ public class ProductSpecification {
     }
 
     public static Specification<Product> barcodeLike(String keyword) {
-        return (root, query, criteriaBuilder) ->
-                criteriaBuilder.like(criteriaBuilder.lower(root.get("barcode")), "%" + keyword.toLowerCase() + "%");
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            return criteriaBuilder.like(criteriaBuilder.lower(root.join("variants").get("barcode")), "%" + keyword.toLowerCase() + "%");
+        };
+    }
+
+    public static Specification<Product> skuLike(String keyword) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            return criteriaBuilder.like(criteriaBuilder.lower(root.join("variants").get("sku")), "%" + keyword.toLowerCase() + "%");
+        };
     }
 
     public static Specification<Product> isNotDeleted() {

@@ -15,7 +15,6 @@ import java.util.List;
 public class ProductResponse {
     private String id;
     private String code;
-    private String barcode;
     private String name;
     private String description;
     private ProductStatus status;
@@ -26,6 +25,8 @@ public class ProductResponse {
     private String unitId;
     private UnitResponse unit;
     private List<MediaResponse> media;
+    private List<ProductAttributeValueResponse> attributeValues;
+    private List<ProductVariantResponse> variants;
     private LocalDateTime createdAt;
     private String createdBy;
     private LocalDateTime updatedAt;

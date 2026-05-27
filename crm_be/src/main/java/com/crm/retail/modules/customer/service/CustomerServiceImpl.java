@@ -127,20 +127,6 @@ public class CustomerServiceImpl implements CustomerService {
         Customer saved = customerRepository.save(customer);
         log.info("Customer created successfully with id: {}", saved.getId());
 
-        // send notification email (non-blocking)
-        if (saved.getEmail() != null && !saved.getEmail().isEmpty()) {
-            try {
-                String subject = "[CRM] Thông báo: Tài khoản khách hàng đã được tạo";
-                String html = String.format(
-                    "<p>Chào bạn,</p><p>Khách hàng <b>%s</b> đã được tạo trong hệ thống CRM với mã <b>%s</b>.</p><p>Nếu bạn không thực hiện yêu cầu này, vui lòng liên hệ quản trị viên.</p>",
-                    saved.getFullName(), saved.getCode()
-                );
-                emailService.sendEmail(saved.getEmail(), subject, html);
-            } catch (Exception ex) {
-                log.warn("Failed to send notification email to {}: {}", saved.getEmail(), ex.getMessage());
-            }
-        }
-
         return customerMapper.toResponse(saved);
     }
 

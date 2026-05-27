@@ -120,6 +120,23 @@ public enum ErrorCode {
     PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_PRODUCT_003", "Không tìm thấy sản phẩm"),
     PRODUCT_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_PRODUCT_004", "Sản phẩm đã bị xóa"),
     PRODUCT_NOT_DELETED(HttpStatus.BAD_REQUEST, "CATALOG_PRODUCT_005", "Sản phẩm chưa bị xóa, không thể khôi phục"),
+    ATTRIBUTE_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_PRODUCT_006", "Không tìm thấy loại thuộc tính"),
+    PRODUCT_ATTRIBUTE_VALUE_NOT_FOUND(HttpStatus.NOT_FOUND, "CATALOG_PRODUCT_007", "Không tìm thấy giá trị thuộc tính sản phẩm"),
+
+    // Store
+    STORE_NOT_FOUND(HttpStatus.NOT_FOUND, "STORE_001", "Không tìm thấy cửa hàng"),
+    STORE_CODE_DUPLICATED(HttpStatus.CONFLICT, "STORE_002", "Mã cửa hàng đã tồn tại trong hệ thống"),
+    STORE_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "STORE_003", "Cửa hàng đã bị xóa"),
+    STORE_NOT_DELETED(HttpStatus.BAD_REQUEST, "STORE_004", "Cửa hàng chưa bị xóa, không thể khôi phục"),
+    PRICE_OVERLAP(HttpStatus.CONFLICT, "STORE_005", "Khoảng thời gian áp dụng giá bị chồng lấn với một khoảng giá khác đang hoạt động"),
+    ACTIVE_PRICE_CANNOT_BE_DELETED(HttpStatus.BAD_REQUEST, "STORE_006", "Không thể xóa giá bán đang có hiệu lực hoạt động"),
+    ACTIVE_PRICE_CANNOT_BE_DRAFT(HttpStatus.BAD_REQUEST, "STORE_007", "Không thể chuyển trạng thái giá đang có hiệu lực hoạt động về bản nháp"),
+    HISTORICAL_PRICE_CANNOT_BE_MODIFIED(HttpStatus.BAD_REQUEST, "STORE_008", "Không thể chỉnh sửa giá đã áp dụng trong quá khứ"),
+
+    // Store Assignment
+    STORE_ASSIGNMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "STORE_ASSIGN_001", "Không tìm thấy thông tin phân công nhân viên"),
+    STORE_ASSIGNMENT_DUPLICATED(HttpStatus.CONFLICT, "STORE_ASSIGN_002", "Nhân viên đã được phân công vào cửa hàng này trước đó"),
+    STAFF_ALREADY_ACTIVE_ELSEWHERE(HttpStatus.CONFLICT, "STORE_ASSIGN_003", "Nhân viên đang có phân công hoạt động tại cửa hàng khác"),
 
     // Media
     FILE_FORMAT_NOT_SUPPORTED(HttpStatus.BAD_REQUEST, "MEDIA_001", "Định dạng file hoặc MIME type không được hỗ trợ"),
@@ -127,7 +144,23 @@ public enum ErrorCode {
     MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "MEDIA_003", "Không tìm thấy file phương tiện"),
     MEDIA_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "MEDIA_004", "File phương tiện đã bị xóa"),
     MEDIA_NOT_DELETED(HttpStatus.BAD_REQUEST, "MEDIA_005", "File phương tiện chưa bị xóa, không thể khôi phục"),
-    FILE_TOO_LARGE(HttpStatus.BAD_REQUEST, "MEDIA_006", "Kích thước file vượt quá giới hạn cho phép");
+    FILE_TOO_LARGE(HttpStatus.BAD_REQUEST, "MEDIA_006", "Kích thước file vượt quá giới hạn cho phép"),
+
+    // Procurement - Supplier
+    SUPPLIER_NOT_FOUND(HttpStatus.NOT_FOUND, "PROCUREMENT_001", "Không tìm thấy nhà cung cấp"),
+    SUPPLIER_CODE_DUPLICATED(HttpStatus.CONFLICT, "PROCUREMENT_002", "Mã nhà cung cấp đã tồn tại trong hệ thống"),
+    SUPPLIER_ALREADY_DELETED(HttpStatus.BAD_REQUEST, "PROCUREMENT_003", "Nhà cung cấp đã bị xóa"),
+    SUPPLIER_NOT_DELETED(HttpStatus.BAD_REQUEST, "PROCUREMENT_004", "Nhà cung cấp chưa bị xóa, không thể khôi phục"),
+    SUPPLIER_PHONE_DUPLICATED(HttpStatus.CONFLICT, "PROCUREMENT_005", "Số điện thoại nhà cung cấp đã tồn tại trên hệ thống"),
+    SUPPLIER_EMAIL_DUPLICATED(HttpStatus.CONFLICT, "PROCUREMENT_006", "Email nhà cung cấp đã tồn tại trên hệ thống"),
+
+    // Procurement - Purchase Order
+    PURCHASE_ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "PROCUREMENT_100", "Không tìm thấy đơn đặt hàng"),
+    PURCHASE_ORDER_CANNOT_BE_MODIFIED(HttpStatus.BAD_REQUEST, "PROCUREMENT_101", "Đơn hàng chỉ có thể chỉnh sửa khi ở trạng thái nháp (DRAFT)"),
+    PURCHASE_ORDER_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "PROCUREMENT_102", "Không tìm thấy dòng sản phẩm đặt hàng"),
+    PURCHASE_ORDER_INVALID_QUANTITY(HttpStatus.BAD_REQUEST, "PROCUREMENT_103", "Số lượng thực nhận không hợp lệ hoặc vượt quá số lượng đặt mua"),
+    PRODUCT_VARIANT_NOT_DISTRIBUTED(HttpStatus.BAD_REQUEST, "PROCUREMENT_104", "Sản phẩm/Biến thể chưa được phân phối hoặc đang ngưng hoạt động tại cửa hàng này"),
+    PURCHASE_ORDER_CANNOT_BE_CANCELLED(HttpStatus.BAD_REQUEST, "PROCUREMENT_105", "Đơn hàng đã hoàn tất hoặc đã hủy, không thể thực hiện thao tác này");
 
     private final HttpStatus httpStatus;
     private final String code;

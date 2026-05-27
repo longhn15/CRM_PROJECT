@@ -28,9 +28,6 @@ public class Product {
     @Column(name = "code", length = 50, nullable = false, unique = true)
     private String code;
 
-    @Column(name = "barcode", length = 100, unique = true)
-    private String barcode;
-
     @Column(name = "name", length = 255, nullable = false)
     private String name;
 
@@ -62,6 +59,14 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "unit_id", insertable = false, updatable = false)
     private Unit unit;
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<ProductVariant> variants = new ArrayList<>();
+
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<ProductAttributeValue> attributeValues = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

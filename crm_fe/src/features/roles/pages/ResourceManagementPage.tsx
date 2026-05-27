@@ -5,8 +5,10 @@ import IamBreadcrumbs from '../../../components/common/IamBreadcrumbs';
 import { useResourcesList, useCreateResource, useUpdateResource, useDeleteResource, useRestoreResource, useModules, useResourceCounts } from '../../../hooks/useIAM';
 import { Search, Plus, Edit2, Trash2, RotateCcw } from 'lucide-react';
 import Modal from '../../../components/common/Modal';
+import ConfirmModal from '../../../components/common/ConfirmModal';
 import { Pagination } from '../../../components/common';
 import { z } from 'zod';
+import ResourceForm from '../components/ResourceForm';
 
 // Define Zod schema for validation
 const resourceSchema = z.object({
@@ -35,6 +37,20 @@ export default function ResourceManagementPage() {
   const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
   const [showDeleted, setShowDeleted] = useState(searchParams.get('deleted') === 'true');
   const [selectedModuleId, setSelectedModuleId] = useState(searchParams.get('moduleId') || '');
+  
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    description: string;
+    variant: 'danger' | 'warning' | 'info' | 'success';
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    description: '',
+    variant: 'info',
+    onConfirm: () => {},
+  });
 
   // Sync state to URL
   useEffect(() => {
@@ -171,28 +187,44 @@ export default function ResourceManagementPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa resource này?')) {
-      try {
-        await deleteMutation.mutateAsync(id);
-        toast.success('Xóa resource thành công');
-      } catch (error: any) {
-        console.error('Error deleting resource:', error);
-        toast.error(error.response?.data?.message || 'Xóa resource thất bại');
+  const handleDelete = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Xác nhận xóa resource?',
+      description: 'Bạn có chắc chắn muốn xóa resource này? Hành động này sẽ chuyển resource vào thùng rác.',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteMutation.mutateAsync(id);
+          toast.success('Xóa resource thành công');
+        } catch (error: any) {
+          console.error('Error deleting resource:', error);
+          toast.error(error.response?.data?.message || 'Xóa resource thất bại');
+        } finally {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
-  const handleRestore = async (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn khôi phục resource này?')) {
-      try {
-        await restoreMutation.mutateAsync(id);
-        toast.success('Khôi phục resource thành công');
-      } catch (error: any) {
-        console.error('Error restoring resource:', error);
-        toast.error(error.response?.data?.message || 'Khôi phục resource thất bại');
+  const handleRestore = (id: string) => {
+    setConfirmModal({
+      isOpen: true,
+      title: 'Xác nhận khôi phục?',
+      description: 'Bạn có chắc chắn muốn khôi phục resource này?',
+      variant: 'success',
+      onConfirm: async () => {
+        try {
+          await restoreMutation.mutateAsync(id);
+          toast.success('Khôi phục resource thành công');
+        } catch (error: any) {
+          console.error('Error restoring resource:', error);
+          toast.error(error.response?.data?.message || 'Khôi phục resource thất bại');
+        } finally {
+          setConfirmModal(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const handleReset = () => {
@@ -437,79 +469,27 @@ export default function ResourceManagementPage() {
         onClose={handleCloseForm}
         title={editingId ? 'Cập Nhật Resource' : 'Thêm Resource Mới'}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Module <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.moduleId}
-              onChange={(e) => setFormData({ ...formData, moduleId: e.target.value })}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.moduleId ? 'border-red-500' : 'border-gray-300'
-                }`}
-            >
-              <option value="">-- Chọn Module --</option>
-              {modules.map((m: any) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.code})
-                </option>
-              ))}
-            </select>
-            {errors.moduleId && <p className="mt-1 text-xs text-red-500">{errors.moduleId}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Mã Resource (Code) <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={formData.code}
-              onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-              disabled={!!editingId}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.code ? 'border-red-500' : 'border-gray-300'
-                } ${editingId ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-              placeholder="VD: USER, ROLE, etc."
-            />
-            {errors.code && <p className="mt-1 text-xs text-red-500">{errors.code}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Tên Resource <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.name ? 'border-red-500' : 'border-gray-300'
-                }`}
-              placeholder="Tên resource"
-            />
-            {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
-          </div>
-
-          <div className="flex gap-3 justify-end pt-4">
-            <button
-              type="button"
-              onClick={handleCloseForm}
-              className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={createMutation.isPending || updateMutation.isPending}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-            >
-              {(createMutation.isPending || updateMutation.isPending) && (
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-              )}
-              {editingId ? 'Cập nhật' : 'Tạo mới'}
-            </button>
-          </div>
-        </form>
+        <ResourceForm
+          formData={formData}
+          onChange={setFormData}
+          errors={errors}
+          editingId={editingId}
+          modules={modules}
+          onSubmit={handleSubmit}
+          onCancel={handleCloseForm}
+          isSubmitting={createMutation.isPending || updateMutation.isPending}
+        />
       </Modal>
+      
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        onClose={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModal.onConfirm}
+        title={confirmModal.title}
+        description={confirmModal.description}
+        variant={confirmModal.variant}
+        isLoading={deleteMutation.isPending || restoreMutation.isPending}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import java.util.List;
 
 @Repository
 public interface BrandRepository extends JpaRepository<Brand, String>, JpaSpecificationExecutor<Brand> {
+    java.util.Optional<Brand> findByCode(String code);
     boolean existsByCode(String code);
     List<Brand> findAllByDeletedAtIsNull();
     long countByDeletedAtIsNull();

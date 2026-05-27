@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 
 type BreadcrumbItem = {
@@ -17,18 +18,20 @@ const defaultItems: BreadcrumbItem[] = [
 
 export default function IamBreadcrumbs({ items = defaultItems, currentLabel }: IamBreadcrumbsProps) {
   return (
-    <nav className="flex items-center gap-2 mb-8 text-[10px] font-black text-on-surface/40 uppercase tracking-[0.2em] font-be-vietnam">
-      {items.map((item) =>
-        item.to ? (
-          <Link key={item.label} className="hover:text-primary-brand transition-colors" to={item.to}>
-            {item.label}
-          </Link>
-        ) : (
-          <span key={item.label}>{item.label}</span>
-        )
-      )}
-      <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-      <span className="text-primary-brand">{currentLabel}</span>
+    <nav className="flex flex-wrap items-center gap-x-1.5 gap-y-1 mb-8 text-[10px] font-black text-on-surface/40 uppercase tracking-[0.2em] font-be-vietnam leading-normal">
+      {items.map((item, index) => (
+        <Fragment key={`${item.label}-${index}`}>
+          {item.to ? (
+            <Link className="hover:text-primary-brand transition-colors whitespace-nowrap" to={item.to}>
+              {item.label}
+            </Link>
+          ) : (
+            <span className="whitespace-nowrap">{item.label}</span>
+          )}
+          <span className="material-symbols-outlined text-[12px] flex items-center justify-center select-none">chevron_right</span>
+        </Fragment>
+      ))}
+      <span className="text-primary-brand whitespace-nowrap">{currentLabel}</span>
     </nav>
   );
 }

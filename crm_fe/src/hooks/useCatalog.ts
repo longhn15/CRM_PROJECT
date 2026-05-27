@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../services/query/queryKeys';
-import { categoryApi, unitApi, brandApi, productApi } from '../services/catalogApi';
-import { CreateCategoryRequest, UpdateCategoryRequest, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest, CreateProductRequest } from '../types/catalog';
+import { categoryApi, unitApi, brandApi, productApi, productVariantApi } from '../services/catalogApi';
+import { CreateCategoryRequest, UpdateCategoryRequest, CreateUnitRequest, UpdateUnitRequest, CreateBrandRequest, UpdateBrandRequest, CreateProductRequest, ProductAttributeValueRequest, BatchProductVariantRequest } from '../types/catalog';
 import toast from 'react-hot-toast';
 
 export const useCategorySearch = (params: { keyword?: string; status?: string; parentId?: string; page?: number; size?: number; includeDeleted?: boolean }) => {
@@ -295,6 +295,22 @@ export const useProductSearch = (params: {
   });
 };
 
+export const useProductVariantSearch = (params: {
+  keyword?: string;
+  status?: string;
+  page?: number;
+  size?: number;
+  includeDeleted?: boolean;
+}, enabled = true) => {
+  return useQuery({
+    queryKey: ['variants', 'list', params],
+    queryFn: () => productVariantApi.searchVariants(params),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
+    enabled,
+  });
+};
+
 export const useProductDetail = (productId: string, enabled = true) => {
   return useQuery({
     queryKey: queryKeys.productDetail(productId),
@@ -347,6 +363,125 @@ export const useRestoreProduct = () => {
     },
     onError: (error: any) => {
       const message = error.response?.data?.message || 'Lỗi khi khôi phục sản phẩm';
+      toast.error(message);
+    },
+  });
+};
+
+export const useAttributeTypes = () => {
+  return useQuery({
+    queryKey: ['attribute-types', 'list'],
+    queryFn: () => productApi.getAttributeTypes(),
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+export const useCreateAttributeValues = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { productId: string; data: ProductAttributeValueRequest[] }) =>
+      productApi.createAttributeValues(payload.productId, payload.data),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(variables.productId) });
+      toast.success('Lưu thuộc tính thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi lưu thuộc tính';
+      toast.error(message);
+    },
+  });
+};
+
+export const useCreateBatchVariants = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { productId: string; data: BatchProductVariantRequest[] }) =>
+      productApi.createBatchVariants(payload.productId, payload.data),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(variables.productId) });
+      toast.success('Tạo biến thể hàng loạt thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi tạo biến thể hàng loạt';
+      toast.error(message);
+    },
+  });
+};
+
+export const useCreateProductVariant = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { productId: string; data: any }) =>
+      productVariantApi.createVariant(payload.productId, payload.data),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(variables.productId) });
+      toast.success('Tạo biến thể thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi tạo biến thể';
+      toast.error(message);
+    },
+  });
+};
+
+export const useUpdateProductVariant = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { variantId: string; productId?: string; data: any }) =>
+      productVariantApi.updateVariant(payload.variantId, payload.data),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      if (variables.productId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(variables.productId) });
+      }
+      toast.success('Cập nhật biến thể thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi cập nhật biến thể';
+      toast.error(message);
+    },
+  });
+};
+
+export const useDeleteProductVariant = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: string | { variantId: string; productId?: string }) => {
+      const id = typeof payload === 'string' ? payload : payload.variantId;
+      return productVariantApi.deleteVariant(id);
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      const productId = typeof variables === 'string' ? null : variables.productId;
+      if (productId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(productId) });
+      }
+      toast.success('Xóa biến thể thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi xóa biến thể';
+      toast.error(message);
+    },
+  });
+};
+
+export const useRestoreProductVariant = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: string | { variantId: string; productId?: string }) => {
+      const id = typeof payload === 'string' ? payload : payload.variantId;
+      return productVariantApi.restoreVariant(id);
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.products() });
+      const productId = typeof variables === 'string' ? null : variables.productId;
+      if (productId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.productDetail(productId) });
+      }
+      toast.success('Khôi phục biến thể thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi khôi phục biến thể';
       toast.error(message);
     },
   });

@@ -8,6 +8,7 @@ import java.util.List;
 
 @Repository
 public interface UnitRepository extends JpaRepository<Unit, String>, JpaSpecificationExecutor<Unit> {
+    java.util.Optional<Unit> findByCode(String code);
     boolean existsByCode(String code);
     List<Unit> findAllByDeletedAtIsNull();
     long countByDeletedAtIsNull();
