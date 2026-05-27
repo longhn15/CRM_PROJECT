@@ -116,8 +116,7 @@ export default function StoreProductsPage() {
       keyword: productQuery || undefined,
       status: 'ACTIVE',
       size: 20
-    },
-    !!productQuery
+    }
   );
   const productsList = productsData?.content ?? [];
 

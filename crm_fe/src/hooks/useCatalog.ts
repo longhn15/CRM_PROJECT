@@ -376,6 +376,75 @@ export const useAttributeTypes = () => {
   });
 };
 
+export const useAttributeTypeSearch = (params: { keyword?: string; page?: number; size?: number; includeDeleted?: boolean }) => {
+  return useQuery({
+    queryKey: ['attribute-types', 'search', params],
+    queryFn: () => productApi.searchAttributeTypes(params),
+    placeholderData: (prev) => prev,
+  });
+};
+
+export const useCreateAttributeType = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { name: string; code: string }) => productApi.createAttributeType(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attribute-types'] });
+      toast.success('Tạo loại thuộc tính thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi tạo loại thuộc tính';
+      toast.error(message);
+    },
+  });
+};
+
+export const useUpdateAttributeType = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { id: string; data: { name: string; code: string } }) =>
+      productApi.updateAttributeType(payload.id, payload.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attribute-types'] });
+      toast.success('Cập nhật loại thuộc tính thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi cập nhật loại thuộc tính';
+      toast.error(message);
+    },
+  });
+};
+
+export const useDeleteAttributeType = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => productApi.deleteAttributeType(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attribute-types'] });
+      toast.success('Xóa loại thuộc tính thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi xóa loại thuộc tính';
+      toast.error(message);
+    },
+  });
+};
+
+export const useRestoreAttributeType = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => productApi.restoreAttributeType(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attribute-types'] });
+      toast.success('Khôi phục loại thuộc tính thành công');
+    },
+    onError: (error: any) => {
+      const message = error.response?.data?.message || 'Lỗi khi khôi phục loại thuộc tính';
+      toast.error(message);
+    },
+  });
+};
+
 export const useCreateAttributeValues = () => {
   const queryClient = useQueryClient();
   return useMutation({

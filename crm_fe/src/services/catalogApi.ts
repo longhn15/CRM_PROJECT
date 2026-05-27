@@ -140,6 +140,21 @@ export const productApi = {
 
   getAttributeTypes: () =>
     axiosInstance.get<any>('/catalog/attribute-types').then(res => res.data.data),
+
+  searchAttributeTypes: (params: { keyword?: string; page?: number; size?: number; includeDeleted?: boolean }) =>
+    axiosInstance.get<any>('/catalog/attribute-types/search', { params }).then(res => res.data.data),
+
+  createAttributeType: (data: { name: string; code: string }) =>
+    axiosInstance.post<any>('/catalog/attribute-types', data).then(res => res.data.data),
+
+  updateAttributeType: (id: string, data: { name: string; code: string }) =>
+    axiosInstance.put<any>(`/catalog/attribute-types/${id}`, data).then(res => res.data.data),
+
+  deleteAttributeType: (id: string) =>
+    axiosInstance.delete<any>(`/catalog/attribute-types/${id}`).then(res => res.data.data),
+
+  restoreAttributeType: (id: string) =>
+    axiosInstance.post<any>(`/catalog/attribute-types/${id}/restore`).then(res => res.data.data),
 };
 
 export const productVariantApi = {

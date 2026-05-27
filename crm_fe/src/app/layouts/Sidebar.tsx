@@ -29,6 +29,7 @@ const menuItems = [
       { id: 'category-management', label: 'Category Management', path: '/categories' },
       { id: 'unit-management', label: 'Unit Management', path: '/units' },
       { id: 'brand-management', label: 'Brand Management', path: '/brands' },
+      { id: 'attribute-management', label: 'Attribute Management', path: '/attributes' },
       { id: 'product-management', label: 'Product Management', path: '/products' },
     ],
   },

@@ -60,6 +60,10 @@ public class CatalogStoreSupplierSeeder {
         createAttributeTypeIfNotExist("SIZE", "Kích thước");
         createAttributeTypeIfNotExist("CAPACITY", "Dung lượng");
         createAttributeTypeIfNotExist("MATERIAL", "Chất liệu");
+        createAttributeTypeIfNotExist("RAM", "Bộ nhớ RAM");
+        createAttributeTypeIfNotExist("WEIGHT", "Trọng lượng");
+        createAttributeTypeIfNotExist("ORIGIN", "Xuất xứ");
+        createAttributeTypeIfNotExist("WARRANTY", "Thời hạn bảo hành");
     }
 
     private void createAttributeTypeIfNotExist(String code, String name) {

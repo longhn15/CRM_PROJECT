@@ -20,6 +20,7 @@ import UpdateProductPage from '../../features/catalog/pages/UpdateProductPage';
 import CategoryManagementPage from '../../features/catalog/pages/CategoryManagementPage';
 import UnitManagementPage from '../../features/catalog/pages/UnitManagementPage';
 import BrandManagementPage from '../../features/catalog/pages/BrandManagementPage';
+import AttributeTypeManagementPage from '../../features/catalog/pages/AttributeTypeManagementPage';
 import OrderListPage from '../../features/orders/pages/OrderListPage';
 import PromotionListPage from '../../features/promotions/pages/PromotionListPage';
 import StoreManagementPage from '../../features/stores/pages/StoreManagementPage';
@@ -271,6 +272,18 @@ export const routes = [
         <AppLayout>
           <Suspense fallback={<Spinner fullScreen />}>
             <UnitManagementPage />
+          </Suspense>
+        </AppLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/attributes',
+    element: (
+      <ProtectedRoute>
+        <AppLayout>
+          <Suspense fallback={<Spinner fullScreen />}>
+            <AttributeTypeManagementPage />
           </Suspense>
         </AppLayout>
       </ProtectedRoute>

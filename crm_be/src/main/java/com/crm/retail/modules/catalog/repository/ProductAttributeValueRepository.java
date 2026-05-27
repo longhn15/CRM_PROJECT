@@ -11,4 +11,5 @@ public interface ProductAttributeValueRepository extends JpaRepository<ProductAt
     List<ProductAttributeValue> findByProductId(String productId);
 
     java.util.Optional<ProductAttributeValue> findByProductIdAndAttributeTypeIdAndValue(String productId, String attributeTypeId, String value);
+    boolean existsByAttributeTypeIdAndProductDeletedAtIsNull(String attributeTypeId);
 }
